@@ -1,0 +1,23 @@
+Phase 1 Completion Verification Report — CatalogStore.list (in-memory + Postgres)
+
+Automated test command: sbt scalafmtCheck test
+Result: 60/60 passed, scalafmt clean.
+
+Manual verification: Phase 1 only builds the store layer (CatalogStore.list
+for both backends) — no HTTP route exists yet (GET /catalogs is Phase 2), so
+there is no user-facing surface to click through. Verified instead via a
+committed script, scripts/verify-catalog-list-store.sh (per this project's
+/prompt off mode — see .claude/prompt-off), which:
+1. Brings up a real (non-Testcontainers) Postgres via docker compose
+2. Runs migrations via a real sbt run
+3. Inserts 5 rows directly via psql
+4. Confirms the exact ORDER BY created_at DESC LIMIT/OFFSET shape used by
+   CatalogStore.postgres.list returns the correct page directly against the
+   live database
+5. Confirms count(*) matches the total
+
+Script run result: all 5 checks passed.
+
+Prompting was turned off mid-phase (/prompt off, 2026-10-02) — remaining
+tasks in this track and subsequent phases proceed under the reduced-prompting
+rules (direct commits, scripted phase verification) per .claude/prompt-off.
