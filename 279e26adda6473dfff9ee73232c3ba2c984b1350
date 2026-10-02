@@ -1,0 +1,21 @@
+Phase 2: GET /catalogs list endpoint (all tasks in one commit — prompting off).
+
+Summary: Added InvalidPagination to CatalogError; a new tapir endpoint
+GET /catalogs with optional limit/offset query params (defaults 20/0, max
+limit 100), returning a plain JSON array of CatalogResponse plus an
+X-Total-Count response header; 400 + ErrorResponse on invalid
+limit (<=0 or >100) or negative offset. Wired into CatalogRoutes.routes and
+Main.scala's route list. Extended CatalogDocsSuite to confirm the new
+endpoint (and its X-Total-Count header) appear in generated docs. Added 6
+new tests to CatalogRoutesSuite: default pagination + ordering + header,
+explicit limit/offset, empty store, and the three 400 validation cases.
+
+Files changed:
+- src/main/scala/catalogservice/CatalogError.scala
+- src/main/scala/catalogservice/CatalogRoutes.scala
+- src/main/scala/catalogservice/Main.scala
+- src/test/scala/catalogservice/CatalogDocsSuite.scala
+- src/test/scala/catalogservice/CatalogRoutesSuite.scala
+
+Why: Phase 2 of track catalog-browse-list_20261002 (US-1.1: browse/list
+catalog endpoints) -- the HTTP surface on top of Phase 1's CatalogStore.list.
