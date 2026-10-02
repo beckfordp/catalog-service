@@ -1,0 +1,20 @@
+Task: Write failing tests for CatalogStore.list (in-memory) + implement to pass.
+
+Summary: Added list(limit, offset): F[(List[Catalog], Long)] to the CatalogStore
+trait, implemented it for the inMemory backend (sorts by createdAt descending,
+slices for pagination, returns true total count). Postgres backend stubbed with
+??? pending a later Phase 1 task. Added 4 new tests to CatalogStoreSuite covering
+empty store, newest-first ordering, limit/offset slicing, and total count
+independent of page size -- following order-service's OrderStoreSuite precedent
+(IO.sleep(2.millis) between creates for deterministic ordering). Updated the
+CatalogStore[IO] test fakes in CatalogRoutesSuite and HealthRoutesSuite to
+implement the new trait member so they still compile.
+
+Files changed:
+- src/main/scala/catalogservice/CatalogStore.scala
+- src/test/scala/catalogservice/CatalogStoreSuite.scala
+- src/test/scala/catalogservice/CatalogRoutesSuite.scala
+- src/test/scala/catalogservice/HealthRoutesSuite.scala
+
+Why: Phase 1, Task 1+2 of track catalog-browse-list_20261002 (US-1.1: browse/list
+catalog endpoints) -- the store-layer foundation GET /catalogs will build on.
