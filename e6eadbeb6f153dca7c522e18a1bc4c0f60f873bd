@@ -1,0 +1,25 @@
+Task: Write failing tests for CatalogStore.list (Postgres) + implement to pass.
+
+Summary: Implemented list(limit, offset) for the Postgres-backed CatalogStore
+using two new Skunk queries (selectCatalogPage: ORDER BY created_at DESC
+LIMIT/OFFSET; countCatalog: SELECT count(*)), each wrapped in the existing
+timed(...) helper with new db.operation tags 'list' and 'count'. Added 4 tests
+to CatalogStorePostgresSuite mirroring the in-memory suite's list tests.
+
+Deviation found and fixed mid-task: CatalogStorePostgresSuite uses
+TestContainerForAll, which shares one Postgres instance (and its 'catalog'
+table) across every test in the class. Existing tests tolerate this because
+they only assert on rows looked up by their own generated id, but the new
+list tests assert over the whole table (empty-table case, exact total count),
+which the shared, un-truncated table broke on the first run (saw 19 rows
+instead of 5, leftover from other tests). Added a truncateCatalogTable helper
+(raw Skunk Session.single + TRUNCATE) and call it at the start of each of the
+4 new list tests, isolating them without needing a container-per-test.
+
+Files changed:
+- src/main/scala/catalogservice/CatalogStore.scala
+- src/test/scala/catalogservice/CatalogStorePostgresSuite.scala
+
+Why: Phase 1, remaining tasks of track catalog-browse-list_20261002 (US-1.1:
+browse/list catalog endpoints) -- completes the store-layer foundation for
+both backends before Phase 2 builds the GET /catalogs endpoint on top.
