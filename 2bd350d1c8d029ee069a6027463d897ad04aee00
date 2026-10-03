@@ -1,0 +1,22 @@
+Phase 1: Tech stack + local infra (all 3 tasks in one commit — prompting off).
+
+Summary: Added redis4cats-effects/redis4cats-log4cats (runtime) and
+testcontainers-scala-redis (test) to build.sbt, matching order-service's
+pinned versions (redis4catsVersion 2.0.6). Added a redis:7-alpine service to
+docker-compose.yml (local-dev-only, no persistence), matching
+order-service's. Added RedisConfig(uri, listTtlSeconds) to
+CatalogServiceConfig, wired into application.conf's new redis block
+(list-ttl-seconds default 60, env override CATALOG_LIST_CACHE_TTL_SECONDS).
+Updated CatalogServiceConfigSuite's three existing tests to include the now-
+required redis block/field.
+
+Files changed:
+- build.sbt
+- docker-compose.yml
+- src/main/resources/application.conf
+- src/main/scala/catalogservice/CatalogServiceConfig.scala
+- src/test/scala/catalogservice/CatalogServiceConfigSuite.scala
+
+Why: Phase 1 of track catalog-list-cache_20261003 (US-1.2: Redis
+read-through cache) — the tech-stack/infra/config foundation Phase 2's
+CatalogListCache and Phase 3's cache-aside wiring build on.
