@@ -1,0 +1,29 @@
+Phase 3: Wire CatalogListCache into GET /catalogs (all 3 tasks in one commit — prompting off).
+
+Summary: listCatalogsServerEndpoint and routes now take a CatalogListCache[F]
+parameter. Cache-aside logic sits behind pagination validation (invalid
+limit/offset still 400s before ever touching the cache): a hit returns the
+cached (catalogs, total) as-is with a cache=hit log line; a miss calls
+CatalogStore.list, maps to CatalogResponse, populates the cache via
+cache.set, and returns the result with a cache=miss log line. Wired
+CatalogListCache.resource into Main.scala (nested inside the existing
+CatalogStore.postgres.use block, using config.redis).
+
+Added a noOpListCache test fake in CatalogRoutesSuite (mirrors
+order-service's noOpHistoryCache precedent) for the 24 existing tests that
+don't exercise caching. Added 2 new tests: a counting-store wrapper proves a
+second identical GET /catalogs doesn't call CatalogStore.list again (real
+cache-aside behavior, response/X-Total-Count identical on both calls), and a
+second test proves different (limit, offset) pairs are separate cache
+entries (2 store calls, not 1). Updated CatalogDocsSuite's direct
+listCatalogsServerEndpoint call to supply a cache too.
+
+Files changed:
+- src/main/scala/catalogservice/CatalogRoutes.scala
+- src/main/scala/catalogservice/Main.scala
+- src/test/scala/catalogservice/CatalogDocsSuite.scala
+- src/test/scala/catalogservice/CatalogRoutesSuite.scala
+
+Why: Phase 3 of track catalog-list-cache_20261003 (US-1.2: Redis
+read-through cache) -- the cache-aside wiring that makes US-1.2's acceptance
+criteria real at the HTTP layer.
