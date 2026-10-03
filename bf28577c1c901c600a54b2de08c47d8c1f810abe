@@ -1,0 +1,15 @@
+Phase 2 Completion Verification Report — CatalogListCache
+
+Automated test command: sbt scalafmtCheck test
+Result: 71/71 passed, scalafmt clean.
+
+Manual verification: scripts/verify-catalog-list-cache.sh (per /prompt off).
+CatalogListCache isn't wired into GET /catalogs yet (Phase 3), so this
+drives the real docker-compose Redis directly via redis-cli:
+1. SET catalog-list:20:0 with a 2s TTL and the exact JSON shape
+   CatalogListCacheEntry encodes to -> immediate GET returns it
+2. A different key (catalog-list:5:10) is a miss, proving key isolation
+   per (limit, offset)
+3. After the TTL expires, GET returns nil
+
+Script run result: all checks passed.
