@@ -1,0 +1,22 @@
+Phase 2: CatalogListCache (both tasks in one commit — prompting off).
+
+Summary: New CatalogListCache[F[_]] trait: get(limit, offset) /
+set(limit, offset, catalogs, total), keyed by the exact (limit, offset) pair
+requested. Two backends, mirroring OrderHistoryCache's shape:
+- inMemory: Ref[F, Map[(Int, Int), CatalogListCacheEntry]], no TTL -- for
+  route-level tests that don't exercise expiry.
+- fromRedisCommands/resource: redis4cats, key catalog-list:<limit>:<offset>,
+  value JSON-encoded CatalogListCacheEntry(catalogs, total) via a dedicated
+  case class + circe Codec (chosen over a raw tuple to keep the JSON shape
+  self-describing), setEx with the configured TTL.
+
+4 new tests in CatalogListCacheSuite (Testcontainers Redis, mirroring
+OrderHistoryCacheSuite): miss on empty, hit after set with matching
+limit/offset, miss with different limit/offset (both dimensions), TTL expiry.
+
+Files changed:
+- src/main/scala/catalogservice/CatalogListCache.scala
+- src/test/scala/catalogservice/CatalogListCacheSuite.scala
+
+Why: Phase 2 of track catalog-list-cache_20261003 (US-1.2: Redis
+read-through cache) -- the cache component Phase 3 wires into GET /catalogs.
