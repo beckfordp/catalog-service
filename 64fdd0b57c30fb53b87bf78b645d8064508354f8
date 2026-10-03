@@ -1,0 +1,15 @@
+Phase 3 Completion Verification Report — GET /catalogs cache-aside
+
+Automated test command: sbt scalafmtCheck test
+Result: 73/73 passed, scalafmt clean.
+
+Manual verification: scripts/verify-catalog-list-cache-endpoint.sh (per
+/prompt off). Real Postgres + Redis + sbt run with a 3s list-cache TTL:
+1. Create one catalog, GET /catalogs twice -> identical bodies
+2. Redis directly holds the cached page (redis-cli get catalog-list:20:0)
+3. Create a second catalog -> GET /catalogs still returns the STALE
+   1-item cached page (TTL-only freshness, no invalidation on write)
+4. After the TTL expires, Redis key is gone and the next GET returns
+   both catalogs newest-first
+
+Script run result: all checks passed.
