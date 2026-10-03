@@ -1,0 +1,13 @@
+Phase 1 Completion Verification Report — Tech stack + local infra
+
+Automated test command: sbt scalafmtCheck test
+Result: 67/67 passed, scalafmt clean.
+
+Manual verification: scripts/verify-redis-config.sh (per /prompt off). Brings
+up Postgres + Redis via docker compose, confirms Redis itself answers
+redis-cli ping, starts a real sbt run instance with the shipped RedisConfig
+defaults (confirms config loads without error), and confirms /health and
+/health/ready both still return 200 (Postgres-only readiness check
+unaffected by the new Redis config block).
+
+Script run result: all checks passed.
