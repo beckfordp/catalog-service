@@ -1,0 +1,28 @@
+Phase Completion Verification Report: Phase 2 (manual verification & docs), track seed-watches_20261008
+
+Automated test command: sbt scalafmtCheck test
+Result: 73 passed, 0 failed, 0 errors. scalafmtCheck clean.
+
+Manual verification (via committed script, run directly - /prompt off):
+1. Started catalog-service already running in OrbStack k8s (gluon-local
+   namespace); reached it via 'kubectl port-forward svc/catalog-service
+   8080:8080'.
+2. Confirmed GET /catalogs returned [] (empty table).
+3. Ran './scripts/seed-watches.sh' - output: 10 created, 0 skipped, 0
+   failed, exit 0. Verified all 10 rows present via GET /catalogs with
+   correct name/description/priceCents/sku fields.
+4. Waited for the GET /catalogs read-through cache's 60s TTL to expire
+   (confirmed via X-Total-Count reflecting the true row count).
+5. Ran './scripts/seed-watches.sh' again - output: 0 created, 10
+   skipped, 0 failed, exit 0 - confirming TTL-bound idempotency as
+   documented in spec.md's 'Known limitation' section.
+6. Left the 10 seeded rows in place in the shared OrbStack deployment
+   (legitimate deliverable data for gshop's future US-1 Catalog screen,
+   not test debris) and stopped the port-forward.
+
+Blocker encountered and resolved during Phase 1 verification: an
+immediate back-to-back run duplicated all 10 rows, traced to the
+GET /catalogs cache's TTL-only freshness (no write-invalidation, by
+design per US-1.2). Resolved by documenting TTL-bound idempotency as
+the accepted behavior (user decision) rather than working around the
+service's own cache design.
