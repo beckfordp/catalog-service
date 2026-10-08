@@ -1,0 +1,14 @@
+Task: Write scripts/seed-watches.sh (Phase 1, track seed-watches_20261008)
+
+Summary: Added a standalone, idempotent shell script seeding 10 hardcoded
+luxury-watch catalog entries via POST /catalogs. Checks existing SKUs
+(GET /catalogs?limit=100) before creating, so re-runs are safe. Prints a
+created/skipped/failed summary and exits non-zero on any failure.
+
+Files:
+- scripts/seed-watches.sh (new)
+
+Why: gshop's US-1 Catalog screen track needs realistic demo data to
+render against once built; this is a standalone dev-tool script
+(decision: not startup-time seeding) so it never runs unintentionally
+against staging/prod.
