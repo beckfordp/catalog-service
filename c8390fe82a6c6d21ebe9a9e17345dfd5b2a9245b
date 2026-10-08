@@ -1,0 +1,18 @@
+Task: Fix seed-watches.sh JSON payload bug (Phase 1 verification, track seed-watches_20261008)
+
+Summary: During manual verification, the create path failed for every
+item except the first: bash was brace-expanding the inline
+json.dumps({'name': ..., 'description': ..., ...}) dict literal inside
+a triple-nested command substitution (http_status="$(curl ... -d
+"$(python3 ...)")"), silently stripping the braces and splitting
+the dict into separate words - causing curl to receive 4 blank -d
+arguments. Root cause isolated via bash -x tracing and isolated repro
+scripts. Fix: build the JSON payload in its own variable first, then
+pass that variable to curl -d, avoiding the problematic nesting depth.
+
+Files:
+- scripts/seed-watches.sh (modified)
+
+Verified: fresh run against an empty catalog table now creates all 10
+rows successfully (confirmed via GET /catalogs after cache TTL
+expiry).
