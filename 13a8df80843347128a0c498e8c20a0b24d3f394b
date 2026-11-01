@@ -1,0 +1,1 @@
+TD-20.7 Phase 1: purerestlib 0.4.0 -> 0.7.3 (build.sbt; tech-stack.md was stale at 0.1.0, now 0.7.3). Needed for Docs.undocumented. tapir 1.11.25 / http4s 0.23.37 already match 0.7.3's pom; no API drift; 97/97.
