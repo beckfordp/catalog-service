@@ -1,0 +1,1 @@
+Phase 1 verification: sbt scalafmtCheckAll scalafmtSbtCheck test -> 93/93 green (incl. Postgres/Redis Testcontainers). Manual verification covered by the suite (prompting off): Page/CatalogRules value + property tests, route 400s for negative price / blank name / blank sku.
