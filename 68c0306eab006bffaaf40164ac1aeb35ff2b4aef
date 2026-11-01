@@ -1,0 +1,1 @@
+Phase 2 verification: sbt scalafmtCheckAll scalafmtSbtCheck test -> 95/95 green. Manual verification covered by the suite (prompting off): CatalogListCacheFallbackSuite read/write error paths; existing cache hit/miss suites green.
