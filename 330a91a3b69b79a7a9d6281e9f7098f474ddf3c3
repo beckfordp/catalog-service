@@ -1,0 +1,1 @@
+Phase 2 verification: sbt scalafmtCheckAll -> clean; sbt test -> 98/98 (e178b6c). Manual walk replaced by the suite (prompting off).
