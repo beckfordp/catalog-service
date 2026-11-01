@@ -1,0 +1,1 @@
+Phase 4 verification: scripts/verify-rest-docs.sh PASS, 66 checks on the served /docs/docs.yaml; sbt scalafmtCheckAll + test -> 99/99; script cleans up sbt and compose. Manual walk replaced by the script (prompting off).
