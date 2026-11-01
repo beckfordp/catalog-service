@@ -1,0 +1,1 @@
+TD-20.7 Phase 3: applied the approved appendix to CatalogRoutes/HealthRoutes - summaries/descriptions/tags, id/limit/offset/X-Total-Count descriptions+examples, DTO @description/@encodedExample plus body examples, error-variant descriptions+examples with shared fixed bodies. Docs.undocumented 50 gaps -> 0; 99/99.
