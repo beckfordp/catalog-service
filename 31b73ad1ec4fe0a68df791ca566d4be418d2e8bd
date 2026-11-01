@@ -1,0 +1,1 @@
+Phase 1 verification: sbt scalafmtCheckAll scalafmtSbtCheck test -> 97/97 on purerestlib 0.7.3. Covered by suite (prompting off).
