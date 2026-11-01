@@ -1,0 +1,1 @@
+Phase 3 verification: sbt scalafmtCheckAll scalafmtSbtCheck test -> 97/97 green incl. the Postgres Testcontainers tie test (real ORDER BY). Manual verification covered by the suite (prompting off).
