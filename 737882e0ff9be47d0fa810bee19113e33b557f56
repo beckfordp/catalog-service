@@ -1,0 +1,1 @@
+TD-16.4 review: diff 27fcaa0..HEAD re-checked against scala-fp.md checklist - no new High/Medium. Fix: listCatalogsServerEndpoint scaladoc now states the cache-error fallback. 97/97.
