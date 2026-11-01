@@ -1,0 +1,1 @@
+TD-20.7 Phase 2: CatalogDocsSuite walks each endpoint's errorOutput statuses (tapir traversal helper over FixedStatusCode/OneOf/Pair/MappedPair). Asserts POST 400; list 400; get 404; patch/put 400+404; delete 404; ready 503. No production change needed - TD-16.4 already narrowed the outputs. 98/98.
