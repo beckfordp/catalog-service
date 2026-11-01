@@ -1,0 +1,1 @@
+Phase 3 verification: sbt scalafmtCheckAll -> clean; sbt test -> 99/99; Docs.undocumented 50 gaps -> 0 (2ac2213). Manual walk replaced by the suite and Phase 4's verify script (prompting off).
