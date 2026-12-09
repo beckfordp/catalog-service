@@ -16,6 +16,8 @@ import catalogservice.domain.{
   InvalidCatalog,
   InvalidPagination,
   InvalidStatusFilter,
+  InvalidSearch,
+  CatalogSearch,
   Page,
   SkuAlreadyExists
 }
@@ -245,6 +247,9 @@ object CatalogRoutes {
   private val notFoundBody = ErrorResponse("Catalog not found")
   private val invalidPaginationBody =
     ErrorResponse("Invalid pagination parameters")
+  private val invalidSearchBody =
+    ErrorResponse(CatalogSearch.invalidMessage)
+
   private val invalidStatusFilterBody =
     ErrorResponse(CatalogStatusFilter.invalidMessage)
 
@@ -493,8 +498,11 @@ object CatalogRoutes {
       )
       .tag(tag)
 
-  /** GET /catalogs: bad pagination or an unknown `status` filter (400). */
-  private type ListError = InvalidPagination.type | InvalidStatusFilter.type
+  /** GET /catalogs: bad pagination, an unknown `status` filter or an over-long
+    * `q` (400).
+    */
+  private type ListError =
+    InvalidPagination.type | InvalidStatusFilter.type | InvalidSearch.type
 
   // One 400 variant: tapir merges same-status variants in the docs, keeping
   // only the first description, so both causes share one.
@@ -504,22 +512,24 @@ object CatalogRoutes {
         statusCode(StatusCode.BadRequest)
           .and(
             errorBody(
-              "`limit` outside 1–100, `offset` < 0, or `status` not active, retired or all.",
+              "`limit` outside 1–100, `offset` < 0, `status` not active, retired or all, or `q` over 100 characters.",
               invalidPaginationBody
             )
           )
           .map[ListError](e =>
             if (e == invalidStatusFilterBody) InvalidStatusFilter
+            else if (e == invalidSearchBody) InvalidSearch
             else InvalidPagination
           ) {
             case InvalidPagination   => invalidPaginationBody
             case InvalidStatusFilter => invalidStatusFilterBody
+            case InvalidSearch       => invalidSearchBody
           }
       )
     )
 
   private val listCatalogsEndpoint: PublicEndpoint[
-    (Option[Int], Option[Int], Option[String]),
+    (Option[Int], Option[Int], Option[String], Option[String]),
     ListError,
     (List[CatalogSummaryResponse], String),
     Any
@@ -541,18 +551,25 @@ object CatalogRoutes {
           .description("`active` (default), `retired` or `all`.")
           .example(Some(CatalogStatus.Active.wire))
       )
+      .in(
+        query[Option[String]]("q")
+          .description(
+            "Case-insensitive substring of `name` or `sku`; trimmed, blank = no search, at most 100 characters. Searches are not cached."
+          )
+          .example(Some("submariner"))
+      )
       .out(jsonBody[List[CatalogSummaryResponse]].example(List(exampleSummary)))
       .out(
         header[String]("X-Total-Count")
           .description(
-            "Total entries matching `status`, independent of limit/offset."
+            "Total entries matching `status` and `q`, independent of limit/offset."
           )
           .example("42")
       )
       .errorOut(listErrorOutput)
       .summary("List catalog entries")
       .description(
-        "One page of card summaries (no `longDescription` — read `GET /catalogs/{id}`), newest first (ties by id); `X-Total-Count` is the true total. Filtered by `status` (default `active`, so retired products drop out of the storefront). Cached per (status, limit, offset) with a 60s default TTL; every write invalidates all cached pages; falls back to Postgres if Redis fails. Bad limit/offset/status → 400."
+        "One page of card summaries (no `longDescription` — read `GET /catalogs/{id}`), newest first (ties by id); `X-Total-Count` is the true total. Filtered by `status` (default `active`, so retired products drop out of the storefront). Optional `q` searches name and SKU (admin search). Unsearched pages are cached per (status, limit, offset) with a 60s default TTL; every write invalidates all cached pages; falls back to Postgres if Redis fails. Bad limit/offset/status/q → 400."
       )
       .tag(tag)
 
@@ -871,16 +888,41 @@ object CatalogRoutes {
             ) *> fromStore(filter, page, None)
         }
 
+    // Admin searches (gluon ADM-18) go straight to Postgres: low traffic, and
+    // caching them would put arbitrary text in Redis keys. The term itself is
+    // never logged, only its length.
+    def search(
+        filter: CatalogStatusFilter,
+        page: Page,
+        term: CatalogSearch
+    ): F[(List[CatalogSummaryResponse], String)] =
+      for {
+        (catalogs, total) <- store.list(
+          filter,
+          page.limit,
+          page.offset,
+          Some(term)
+        )
+        _ <- logger.info(
+          pageContext(
+            filter,
+            page,
+            "bypass"
+          ) + ("q_length" -> term.term.length.toString)
+        )("Request completed")
+      } yield (catalogs.map(CatalogSummaryResponse(_)), total.toString)
+
     type Listed = (List[CatalogSummaryResponse], String)
 
     listCatalogsEndpoint.serverLogic[F] {
-      case (limitParam, offsetParam, statusParam) =>
+      case (limitParam, offsetParam, statusParam, qParam) =>
         val result: F[Either[ListError, Listed]] =
           (
             Page.from(limitParam, offsetParam),
-            CatalogStatusFilter.from(statusParam)
+            CatalogStatusFilter.from(statusParam),
+            CatalogSearch.from(qParam)
           ) match {
-            case (Left(invalid), _) =>
+            case (Left(invalid), _, _) =>
               logger
                 .warn(
                   Map(
@@ -889,14 +931,24 @@ object CatalogRoutes {
                   )
                 )("Invalid pagination parameters")
                 .as(Left(invalid))
-            case (_, Left(invalid)) =>
+            case (_, Left(invalid), _) =>
               logger
                 .warn(Map("status" -> statusParam.getOrElse("")))(
                   "Invalid status filter"
                 )
                 .as(Left(invalid))
-            case (Right(page), Right(filter)) =>
+            case (_, _, Left(invalid)) =>
+              logger
+                .warn(
+                  Map("q_length" -> qParam.fold(0)(_.trim.length).toString)
+                )(
+                  "Invalid search"
+                )
+                .as(Left(invalid))
+            case (Right(page), Right(filter), Right(None)) =>
               serve(filter, page).map(Right(_))
+            case (Right(page), Right(filter), Right(Some(term))) =>
+              search(filter, page, term).map(Right(_))
           }
         logger.info(Map("method" -> "GET", "path" -> "/catalogs"))(
           "Received request"

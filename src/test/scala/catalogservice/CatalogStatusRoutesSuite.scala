@@ -230,7 +230,9 @@ class CatalogStatusRoutesSuite extends CatsEffectSuite {
     } yield {
       assert(clue(docs).contains("`active` (default), `retired` or `all`."))
       assert(docs.contains("Omitted leaves the status unchanged"))
-      assert(docs.contains("or `status` not active, retired or all."))
+      assert(
+        docs.contains("`status` not active, retired or all, or `q` over 100")
+      )
       assert(
         docs.contains("Hard delete, for dev cleanup; operators retire instead")
       )
