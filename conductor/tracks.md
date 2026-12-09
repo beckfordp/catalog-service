@@ -3,6 +3,8 @@
 This file tracks all major tracks for the project.
 
 
+- [ ] **Track: ADM-13 — seed copy + media (watches.json, longDescription/image per watch, idempotent backfill)**
+  *Link: [./tracks/seed-copy-media_20261209/](./tracks/seed-copy-media_20261209/)*
 
 ---
 
