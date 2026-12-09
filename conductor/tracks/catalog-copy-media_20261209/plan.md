@@ -1,7 +1,7 @@
 # Plan: catalog copy/media + unique SKU (gluon ADM-12, ADM-14)
 
 ## Phase 1: Copy and media fields (ADM-12)
-- [ ] Task: tests first — `CatalogRulesSuite`: valid/invalid `imageUrl` (http, relative, no host, >2048), `imageAlt` required with URL / ≤300 / rejected without URL, `longDescription` uncapped (red) → `CatalogRules` + messages; green
+- [~] Task: tests first — `CatalogRulesSuite`: valid/invalid `imageUrl` (http, relative, no host, >2048), `imageAlt` required with URL / ≤300 / rejected without URL, `longDescription` uncapped (red) → `CatalogRules` + messages; green
 - [ ] Task: tests first — `MigrationsSuite` + `CatalogStorePostgresSuite`: V2 columns round-trip incl. None; store in-memory/Postgres create/update full-replace clears fields (red) → V2 migration (columns), `Catalog`/`CatalogDetails`/`NewCatalog` fields, skunk codecs; green
 - [ ] Task: tests first — `CatalogRoutesSuite`: POST/GET/PATCH/PUT round-trip three fields; omitted on PATCH clears; `GET /catalogs` omits `longDescription`; 400s on invalid media (red) → DTO fields, `CatalogSummaryResponse` for list, cache entry stores summaries; green
 - [ ] Task: REST docs — descriptions/examples for new fields + summary DTO; `CatalogDocsSuite` green

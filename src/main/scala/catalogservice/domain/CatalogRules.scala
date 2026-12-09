@@ -33,6 +33,73 @@ object CatalogRules {
     */
   val blankSkuMessage: String = "sku must not be blank"
 
+  /** Longest accepted `imageUrl`, in characters. */
+  val maxImageUrlLength: Int = 2048
+
+  /** Longest accepted `imageAlt`, in characters. */
+  val maxImageAltLength: Int = 300
+
+  /** Client-facing message for `imageAlt` sent without `imageUrl`. */
+  val imageAltWithoutUrlMessage: String = "imageAlt requires imageUrl"
+
+  /** Client-facing message for an `imageUrl` that isn't absolute https. */
+  val imageUrlNotHttpsMessage: String = "imageUrl must be an absolute https URL"
+
+  /** Client-facing message for an over-long `imageUrl`. */
+  def imageUrlTooLongMessage(length: Int): String =
+    s"imageUrl must be at most $maxImageUrlLength characters, got $length"
+
+  /** Client-facing message for a missing or blank `imageAlt` with a URL. */
+  val blankImageAltMessage: String =
+    "imageAlt must not be blank when imageUrl is set"
+
+  /** Client-facing message for an over-long `imageAlt`. */
+  def imageAltTooLongMessage(length: Int): String =
+    s"imageAlt must be at most $maxImageAltLength characters, got $length"
+
+  /** Parses the optional image fields: both absent is no image; a URL must be
+    * absolute https with a host and at most 2048 characters, and needs
+    * non-blank alt text of at most 300 characters; alt text alone is rejected.
+    */
+  def image(
+      imageUrl: Option[String],
+      imageAlt: Option[String]
+  ): Either[InvalidCatalog, Option[Image]] =
+    (imageUrl, imageAlt) match {
+      case (None, None)     => Right(None)
+      case (None, Some(_))  => Left(InvalidCatalog(imageAltWithoutUrlMessage))
+      case (Some(url), alt) =>
+        for {
+          u <- imageUrlRule(url)
+          a <- imageAltRule(alt)
+        } yield Some(Image(u, a))
+    }
+
+  private def imageUrlRule(url: String): Either[InvalidCatalog, String] =
+    if (url.length > maxImageUrlLength)
+      Left(InvalidCatalog(imageUrlTooLongMessage(url.length)))
+    else if (isAbsoluteHttps(url)) Right(url)
+    else Left(InvalidCatalog(imageUrlNotHttpsMessage))
+
+  private def isAbsoluteHttps(url: String): Boolean =
+    scala.util
+      .Try(new java.net.URI(url))
+      .toOption
+      .exists(u =>
+        u.isAbsolute && "https".equalsIgnoreCase(u.getScheme) &&
+          Option(u.getHost).exists(_.nonEmpty)
+      )
+
+  private def imageAltRule(
+      alt: Option[String]
+  ): Either[InvalidCatalog, String] =
+    alt.filterNot(_.isBlank) match {
+      case None => Left(InvalidCatalog(blankImageAltMessage))
+      case Some(a) if a.length > maxImageAltLength =>
+        Left(InvalidCatalog(imageAltTooLongMessage(a.length)))
+      case Some(a) => Right(a)
+    }
+
   def details(
       name: String,
       description: String,
