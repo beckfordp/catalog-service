@@ -27,10 +27,15 @@ class CatalogListCacheFallbackSuite extends CatsEffectSuite {
       failInvalidate: Boolean = false
   ): CatalogListCache[IO] =
     new CatalogListCache[IO] {
-      def get(limit: Int, offset: Int): IO[CachedPage] =
+      def get(
+          filter: CatalogStatusFilter,
+          limit: Int,
+          offset: Int
+      ): IO[CachedPage] =
         if (failGet) IO.raiseError(boom) else IO.pure(CachedPage.Miss(0L))
       def set(
           generation: Long,
+          filter: CatalogStatusFilter,
           limit: Int,
           offset: Int,
           catalogs: List[CatalogSummaryResponse],

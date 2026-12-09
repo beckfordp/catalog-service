@@ -685,7 +685,14 @@ object CatalogRoutes {
         responses = catalogs.map(CatalogSummaryResponse(_))
         _ <- generation.traverse_(g =>
           cache
-            .set(g, page.limit, page.offset, responses, total)
+            .set(
+              g,
+              CatalogStatusFilter.All,
+              page.limit,
+              page.offset,
+              responses,
+              total
+            )
             .handleErrorWith(error =>
               logger.warn(pageContext(page, "write_error"), error)(
                 "Catalog-list cache write failed - response unaffected"
@@ -696,18 +703,21 @@ object CatalogRoutes {
       } yield (responses, total.toString)
 
     def serve(page: Page): F[(List[CatalogSummaryResponse], String)] =
-      cache.get(page.limit, page.offset).attempt.flatMap {
-        case Right(CachedPage.Hit(catalogs, total)) =>
-          logger
-            .info(pageContext(page, "hit"))("Request completed")
-            .as((catalogs, total.toString))
-        case Right(CachedPage.Miss(generation)) =>
-          fromStore(page, Some(generation))
-        case Left(error) =>
-          logger.warn(pageContext(page, "read_error"), error)(
-            "Catalog-list cache read failed - falling back to Postgres"
-          ) *> fromStore(page, None)
-      }
+      cache
+        .get(CatalogStatusFilter.All, page.limit, page.offset)
+        .attempt
+        .flatMap {
+          case Right(CachedPage.Hit(catalogs, total)) =>
+            logger
+              .info(pageContext(page, "hit"))("Request completed")
+              .as((catalogs, total.toString))
+          case Right(CachedPage.Miss(generation)) =>
+            fromStore(page, Some(generation))
+          case Left(error) =>
+            logger.warn(pageContext(page, "read_error"), error)(
+              "Catalog-list cache read failed - falling back to Postgres"
+            ) *> fromStore(page, None)
+        }
 
     listCatalogsEndpoint.serverLogic[F] { case (limitParam, offsetParam) =>
       logger.info(Map("method" -> "GET", "path" -> "/catalogs"))(

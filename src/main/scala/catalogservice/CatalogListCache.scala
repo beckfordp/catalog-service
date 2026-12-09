@@ -5,6 +5,7 @@ package catalogservice
 import cats.Monad
 import cats.effect.{Async, Concurrent, Ref, Resource}
 import cats.syntax.all._
+import catalogservice.domain.CatalogStatusFilter
 import dev.profunktor.redis4cats.Redis
 import dev.profunktor.redis4cats.RedisCommands
 import dev.profunktor.redis4cats.effect.{Log, MkRedis}
@@ -38,15 +39,16 @@ enum CachedPage {
 }
 
 /** Cache-aside read-through cache for `GET /catalogs` (US-1.2), keyed by the
-  * exact `(limit, offset)` pagination params plus a generation number. Every
-  * catalog write calls `invalidate`, which bumps the generation so all
-  * previously cached pages miss at once (gluon ADM-14); old entries simply age
-  * out via the TTL.
+  * status filter (gluon ADM-15) and the exact `(limit, offset)` pagination
+  * params, plus a generation number. Every catalog write calls `invalidate`,
+  * which bumps the generation so all previously cached pages miss at once
+  * (gluon ADM-14); old entries simply age out via the TTL.
   */
 trait CatalogListCache[F[_]] {
-  def get(limit: Int, offset: Int): F[CachedPage]
+  def get(filter: CatalogStatusFilter, limit: Int, offset: Int): F[CachedPage]
   def set(
       generation: Long,
+      filter: CatalogStatusFilter,
       limit: Int,
       offset: Int,
       catalogs: List[CatalogSummaryResponse],
@@ -65,15 +67,25 @@ object CatalogListCache {
     */
   def inMemory[F[_]: Concurrent]: F[CatalogListCache[F]] =
     Ref
-      .of[F, (Long, Map[(Long, Int, Int), CatalogListCacheEntry])](
+      .of[
+        F,
+        (
+            Long,
+            Map[(Long, CatalogStatusFilter, Int, Int), CatalogListCacheEntry]
+        )
+      ](
         (0L, Map.empty)
       )
       .map { ref =>
         new CatalogListCache[F] {
-          def get(limit: Int, offset: Int): F[CachedPage] =
+          def get(
+              filter: CatalogStatusFilter,
+              limit: Int,
+              offset: Int
+          ): F[CachedPage] =
             ref.get.map { case (generation, pages) =>
               pages
-                .get((generation, limit, offset))
+                .get((generation, filter, limit, offset))
                 .fold(CachedPage.Miss(generation))(entry =>
                   CachedPage.Hit(entry.catalogs, entry.total)
                 )
@@ -81,6 +93,7 @@ object CatalogListCache {
 
           def set(
               generation: Long,
+              filter: CatalogStatusFilter,
               limit: Int,
               offset: Int,
               catalogs: List[CatalogSummaryResponse],
@@ -89,7 +102,7 @@ object CatalogListCache {
             ref.update { case (current, pages) =>
               (
                 current,
-                pages + ((generation, limit, offset) ->
+                pages + ((generation, filter, limit, offset) ->
                   CatalogListCacheEntry(catalogs, total))
               )
             }
@@ -108,8 +121,12 @@ object CatalogListCache {
   ): F[CatalogListCache[F]] =
     meter.counter[Long]("catalog.cache.requests").create.map { requests =>
       new CatalogListCache[F] {
-        def get(limit: Int, offset: Int): F[CachedPage] =
-          cache.get(limit, offset).flatTap { page =>
+        def get(
+            filter: CatalogStatusFilter,
+            limit: Int,
+            offset: Int
+        ): F[CachedPage] =
+          cache.get(filter, limit, offset).flatTap { page =>
             requests.inc(
               Attribute(
                 "result",
@@ -123,11 +140,13 @@ object CatalogListCache {
 
         def set(
             generation: Long,
+            filter: CatalogStatusFilter,
             limit: Int,
             offset: Int,
             catalogs: List[CatalogSummaryResponse],
             total: Long
-        ): F[Unit] = cache.set(generation, limit, offset, catalogs, total)
+        ): F[Unit] =
+          cache.set(generation, filter, limit, offset, catalogs, total)
 
         def invalidate: F[Unit] = cache.invalidate
       }
@@ -138,20 +157,29 @@ object CatalogListCache {
     */
   private val generationKey = "catalog-list:gen"
 
-  private def keyFor(generation: Long, limit: Int, offset: Int): String =
-    s"catalog-list:g$generation:$limit:$offset"
+  private def keyFor(
+      generation: Long,
+      filter: CatalogStatusFilter,
+      limit: Int,
+      offset: Int
+  ): String =
+    s"catalog-list:g$generation:${filter.wire}:$limit:$offset"
 
   def fromRedisCommands[F[_]: Monad](
       commands: RedisCommands[F, String, String],
       ttl: FiniteDuration
   ): CatalogListCache[F] =
     new CatalogListCache[F] {
-      def get(limit: Int, offset: Int): F[CachedPage] =
+      def get(
+          filter: CatalogStatusFilter,
+          limit: Int,
+          offset: Int
+      ): F[CachedPage] =
         for {
           generation <- commands
             .get(generationKey)
             .map(_.flatMap(_.toLongOption).getOrElse(0L))
-          cached <- commands.get(keyFor(generation, limit, offset))
+          cached <- commands.get(keyFor(generation, filter, limit, offset))
         } yield cached
           .flatMap(decode[CatalogListCacheEntry](_).toOption)
           .fold(CachedPage.Miss(generation))(entry =>
@@ -160,13 +188,14 @@ object CatalogListCache {
 
       def set(
           generation: Long,
+          filter: CatalogStatusFilter,
           limit: Int,
           offset: Int,
           catalogs: List[CatalogSummaryResponse],
           total: Long
       ): F[Unit] =
         commands.setEx(
-          keyFor(generation, limit, offset),
+          keyFor(generation, filter, limit, offset),
           CatalogListCacheEntry(catalogs, total).asJson.noSpaces,
           ttl
         )

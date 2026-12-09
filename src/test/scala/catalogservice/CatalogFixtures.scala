@@ -2,6 +2,8 @@
 
 package catalogservice
 
+import catalogservice.domain.CatalogStatusFilter
+
 import cats.effect.IO
 import catalogservice.domain.{Catalog, CatalogDetails, Image, SkuAlreadyExists}
 
@@ -44,10 +46,15 @@ object CatalogFixtures {
     */
   val noOpListCache: CatalogListCache[IO] =
     new CatalogListCache[IO] {
-      def get(limit: Int, offset: Int): IO[CachedPage] =
+      def get(
+          filter: CatalogStatusFilter,
+          limit: Int,
+          offset: Int
+      ): IO[CachedPage] =
         IO.pure(CachedPage.Miss(0L))
       def set(
           generation: Long,
+          filter: CatalogStatusFilter,
           limit: Int,
           offset: Int,
           catalogs: List[CatalogSummaryResponse],

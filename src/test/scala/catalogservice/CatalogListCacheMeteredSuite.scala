@@ -2,6 +2,8 @@
 
 package catalogservice
 
+import catalogservice.domain.CatalogStatusFilter
+
 import cats.effect.IO
 import munit.CatsEffectSuite
 import purerest.metrics.Metrics
@@ -15,14 +17,14 @@ class CatalogListCacheMeteredSuite extends CatsEffectSuite {
       for {
         underlying <- CatalogListCache.inMemory[IO]
         cache <- CatalogListCache.metered[IO](underlying, tm.meter)
-        miss <- cache.get(10, 0)
+        miss <- cache.get(CatalogStatusFilter.All, 10, 0)
         generation = miss match {
           case CachedPage.Miss(g) => g
           case other              => fail(s"expected a miss, got $other")
         }
-        _ <- cache.set(generation, 10, 0, Nil, 0L)
-        hit <- cache.get(10, 0)
-        _ <- cache.get(10, 0)
+        _ <- cache.set(generation, CatalogStatusFilter.All, 10, 0, Nil, 0L)
+        hit <- cache.get(CatalogStatusFilter.All, 10, 0)
+        _ <- cache.get(CatalogStatusFilter.All, 10, 0)
         metrics <- tm.collectMetrics
       } yield {
         assertEquals(hit, CachedPage.Hit(Nil, 0L))
