@@ -11,3 +11,6 @@
 - [x] Task: seed + verify scripts send the token; `verify-catalog-operator-token.sh`; run them all live fa5ceb4
 - [x] Task: contract-deltas.md, product.md 0eeb99e
 - [x] Task: Conductor - User Manual Verification 'Callers and live check' (Protocol in workflow.md)
+
+## Phase: Review Fixes
+- [x] Task: Apply review suggestions 02ce105
