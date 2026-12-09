@@ -17,5 +17,5 @@
 
 ## Phase 4: Docs and contract deltas
 - [x] Task: `product.md` (domain model, unique SKU, write-invalidated cache); README examples (fix stale drift) c258864
-- [~] Task: `contract-deltas.md` in track for Rust pass — new fields + validation, summary list shape, 409, cache-invalidation semantics
+- [x] Task: `contract-deltas.md` in track for Rust pass — new fields + validation, summary list shape, 409, cache-invalidation semantics f642bb3
 - [ ] Task: Conductor - User Manual Verification 'Phase 4: Docs and contract deltas' (Protocol in workflow.md)
