@@ -1,8 +1,8 @@
 # Plan: catalog-search_20261209
 
 ## Phase 1: Search
-- [~] Task: CatalogSearch domain (red/green)
-- [ ] Task: Store list(search) in-memory + Postgres (red/green)
+- [x] Task: CatalogSearch domain (red/green) 4928fed
+- [~] Task: Store list(search) in-memory + Postgres (red/green)
 - [ ] Task: Route `q`, 400, cache bypass, docs (red/green)
 - [ ] Task: Conductor - User Manual Verification 'Search' (Protocol in workflow.md)
 
