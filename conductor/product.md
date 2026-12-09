@@ -63,6 +63,12 @@ field-spec applied from `gluon/specs/catalog.yaml`, then hand-extended per
 - US-1.2 — Redis read-through cache (done 2026-10-03)
 - gluon ADM-12/14 — product copy/media fields, unique SKU, write-invalidated
   list cache (2026-12-09, track `catalog-copy-media_20261209`)
+- gluon ADM-13 — demo seed carries copy + media (2026-12-09, track
+  `seed-copy-media_20261209`): `scripts/watches.json` is the single source
+  for the 100-watch catalogue (tagline, `longDescription`, Unsplash
+  `imageUrl`/`imageAlt`, 60 illustrative photos round-robin);
+  `seed-watches.sh` creates missing SKUs and backfills only absent
+  copy/media on existing ones, so operator edits survive reruns
 
 ## Sequencing (gluon/PLAN.md)
 - **Phase 6 — Catalog** *(independent of the fulfillment spine — can run
