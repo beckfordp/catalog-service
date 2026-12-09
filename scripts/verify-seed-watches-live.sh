@@ -75,7 +75,8 @@ watches = json.load(open(watches_path))
 def call(method, path, body=None):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(base + path, data=data, method=method,
-                                 headers={"Content-Type": "application/json"})
+                                 headers={"Content-Type": "application/json",
+                                          "Authorization": "Bearer dev-operator-token"})
     with urllib.request.urlopen(req) as r:
         raw = r.read()
         return json.loads(raw) if raw else None

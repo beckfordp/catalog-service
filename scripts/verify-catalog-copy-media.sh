@@ -55,14 +55,16 @@ ok() { echo "   OK: $*"; }
 # json <python expr over `d`> - reads JSON from stdin.
 json() { python3 -I -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 
-# req METHOD PATH [BODY] - prints "<status>\n<body>".
+# req METHOD PATH [BODY] - prints "<status>\n<body>"; sends the dev operator
+# token (gluon ADM-16), which reads ignore.
 req() {
   local method="$1" path="$2" body="${3:-}"
+  local auth="Authorization: Bearer ${OPERATOR_TOKEN:-dev-operator-token}"
   if [ -n "$body" ]; then
     curl -s -w '\n%{http_code}' -X "$method" -H 'Content-Type: application/json' \
-      -d "$body" "$BASE$path"
+      -H "$auth" -d "$body" "$BASE$path"
   else
-    curl -s -w '\n%{http_code}' -X "$method" "$BASE$path"
+    curl -s -w '\n%{http_code}' -X "$method" -H "$auth" "$BASE$path"
   fi
 }
 status_of() { tail -n1 <<<"$1"; }

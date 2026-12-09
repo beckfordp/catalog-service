@@ -7,8 +7,9 @@ set -euo pipefail
 # Postgres + Redis + a real sbt run instance with a short cache TTL, drives
 # real GET /catalogs traffic through it, and inspects Redis directly (via its
 # own redis-cli, not the application) to confirm the cache is genuinely
-# populated, genuinely stale on write (TTL-only freshness), and genuinely
-# expires - not just that CatalogRoutesSuite's counting-store tests pass.
+# populated, invalidated on write (generation bump, gluon ADM-14; keys carry
+# the status filter, ADM-15), and genuinely expires - not just that
+# CatalogRoutesSuite's counting-store tests pass.
 #
 # Usage: ./scripts/verify-catalog-list-cache-endpoint.sh
 
@@ -53,6 +54,7 @@ redis_get() {
 create_catalog() {
   curl -s -X POST http://localhost:8080/catalogs \
     -H "Content-Type: application/json" \
+    -H "Authorization: Bearer ${OPERATOR_TOKEN:-dev-operator-token}" \
     -d "{\"name\":\"$1\",\"description\":\"desc\",\"priceCents\":999,\"sku\":\"$2\"}" \
     | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])"
 }
@@ -81,25 +83,30 @@ second_response="$(curl -s http://localhost:8080/catalogs)"
 check "first and second GET /catalogs bodies are identical" "$first_response" "$second_response"
 
 echo
+# page_key - the default page's key under the current generation.
+page_key() { echo "catalog-list:g$(redis_get catalog-list:gen):active:20:0"; }
+
 echo "4. Inspecting Redis directly - the cache key should now hold the page..."
-cached_raw="$(redis_get "catalog-list:20:0")"
+first_key="$(page_key)"
+cached_raw="$(redis_get "$first_key")"
 cached_ids="$(echo "$cached_raw" | python3 -c "import json,sys; print(','.join(c['id'] for c in json.load(sys.stdin)['catalogs']))" 2>/dev/null || echo "<unparseable>")"
 check "Redis cache key holds the created catalog" "$first_id" "$cached_ids"
 
 echo
-echo "5. Creating a second catalog - GET /catalogs still returns the stale cached page (TTL-only freshness)..."
+echo "5. Creating a second catalog - the write bumps the generation, so the next GET sees both at once..."
 second_id="$(create_catalog "Gadget" "sku-2")"
-stale_response="$(curl -s http://localhost:8080/catalogs)"
-check "GET /catalogs still returns the stale (1-item) cached page" "$first_response" "$stale_response"
-
-echo
-echo "6. Waiting past the 3s TTL, then confirming Redis expired the key and the next GET sees both catalogs..."
-sleep 4
-expired_raw="$(redis_get "catalog-list:20:0")"
-check "Redis cache key expired" "" "$expired_raw"
 fresh_response="$(curl -s http://localhost:8080/catalogs)"
 fresh_ids="$(echo "$fresh_response" | python3 -c "import json,sys; print(','.join(c['id'] for c in json.load(sys.stdin)))")"
-check "GET /catalogs now returns both catalogs newest-first" "${second_id},${first_id}" "$fresh_ids"
+check "GET /catalogs returns both catalogs newest-first right after the write" "${second_id},${first_id}" "$fresh_ids"
+second_key="$(page_key)"
+[ "$second_key" != "$first_key" ] && moved="yes" || moved="no"
+check "the page is cached under a new generation key" "yes" "$moved"
+
+echo
+echo "6. Waiting past the 3s TTL, then confirming Redis expired both page keys..."
+sleep 4
+check "old-generation page key expired" "" "$(redis_get "$first_key")"
+check "current page key expired" "" "$(redis_get "$second_key")"
 
 echo
 if [ "$FAILED" -eq 0 ]; then

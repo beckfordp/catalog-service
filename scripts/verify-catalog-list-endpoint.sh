@@ -48,6 +48,7 @@ check() {
 create_catalog() {
   curl -s -X POST http://localhost:8080/catalogs \
     -H "Content-Type: application/json" \
+    -H "Authorization: Bearer ${OPERATOR_TOKEN:-dev-operator-token}" \
     -d "{\"name\":\"$1\",\"description\":\"desc\",\"priceCents\":999,\"sku\":\"$2\"}" \
     | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])"
 }

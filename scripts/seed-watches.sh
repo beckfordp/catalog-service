@@ -34,10 +34,12 @@ set -euo pipefail
 # Usage: ./scripts/seed-watches.sh
 # Env:   CATALOG_SERVICE_URL (default http://localhost:8080)
 #        INVENTORY_SERVICE_URL (default http://inventory-service.gluon-local.svc.cluster.local:8080)
+#        OPERATOR_TOKEN (default dev-operator-token; catalogue writes need it)
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WATCHES_JSON="${ROOT_DIR}/scripts/watches.json"
 BASE_URL="${CATALOG_SERVICE_URL:-http://localhost:8080}"
+OPERATOR_TOKEN="${OPERATOR_TOKEN:-dev-operator-token}"
 INVENTORY_BASE_URL="${INVENTORY_SERVICE_URL:-http://inventory-service.gluon-local.svc.cluster.local:8080}"
 PAGE_SIZE=100
 
@@ -122,10 +124,17 @@ existing_inventory_skus() {
 }
 
 # Sends a JSON body; prints the HTTP status, response body lands in $RESPONSE.
+# Any further args are extra curl args (e.g. a header).
 send_json() {
   local method="$1" url="$2" body="$3"
+  shift 3
   curl -s -o "$RESPONSE" -w '%{http_code}' -X "$method" "$url" \
-    -H "Content-Type: application/json" -d "$body"
+    -H "Content-Type: application/json" "$@" -d "$body"
+}
+
+# Catalogue writes need the dev operator token (ADR 0024, gluon ADM-16).
+send_catalog_json() {
+  send_json "$@" -H "Authorization: Bearer ${OPERATOR_TOKEN}"
 }
 
 created=0
@@ -147,7 +156,7 @@ while IFS= read -r sku; do
   catalog_id="$(awk -F'\t' -v s="$sku" '$1 == s { print $2; exit }' <<<"$EXISTING_CATALOG")"
 
   if [ -z "$catalog_id" ]; then
-    http_status="$(send_json POST "${BASE_URL}/catalogs" "$(seed_json create "$sku")")"
+    http_status="$(send_catalog_json POST "${BASE_URL}/catalogs" "$(seed_json create "$sku")")"
     if [ "$http_status" = "201" ]; then
       echo "  CREATED: ${sku} -> $(seed_json field "$RESPONSE" id)"
       created=$((created + 1))
@@ -172,7 +181,7 @@ while IFS= read -r sku; do
     continue
   fi
 
-  http_status="$(send_json PUT "${BASE_URL}/catalogs/${catalog_id}" "$payload")"
+  http_status="$(send_catalog_json PUT "${BASE_URL}/catalogs/${catalog_id}" "$payload")"
   if [ "$http_status" = "200" ]; then
     echo "  BACKFILLED: ${sku} -> ${catalog_id}"
     backfilled=$((backfilled + 1))
