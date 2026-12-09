@@ -1,11 +1,11 @@
 # Plan: catalog copy/media + unique SKU (gluon ADM-12, ADM-14)
 
-## Phase 1: Copy and media fields (ADM-12)
+## Phase 1: Copy and media fields (ADM-12) [checkpoint: 796daa1]
 - [x] Task: tests first — `CatalogRulesSuite`: valid/invalid `imageUrl` (http, relative, no host, >2048), `imageAlt` required with URL / ≤300 / rejected without URL, `longDescription` uncapped (red) → `CatalogRules` + messages; green 623fc2d
 - [x] Task: tests first — `MigrationsSuite` + `CatalogStorePostgresSuite`: V2 columns round-trip incl. None; store in-memory/Postgres create/update full-replace clears fields (red) → V2 migration (columns), `Catalog`/`CatalogDetails`/`NewCatalog` fields, skunk codecs; green 758523e
 - [x] Task: tests first — `CatalogRoutesSuite`: POST/GET/PATCH/PUT round-trip three fields; omitted on PATCH clears; `GET /catalogs` omits `longDescription`; 400s on invalid media (red) → DTO fields, `CatalogSummaryResponse` for list, cache entry stores summaries; green fdd958e
 - [x] Task: REST docs — descriptions/examples for new fields + summary DTO; `CatalogDocsSuite` green eeaaff5
-- [ ] Task: Conductor - User Manual Verification 'Phase 1: Copy and media fields' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 1: Copy and media fields' (Protocol in workflow.md) — scripts/verify-catalog-copy-media.sh
 
 ## Phase 2: Unique SKU (ADM-14a)
 - [ ] Task: tests first — Postgres suite: second insert same SKU → `SkuAlreadyExists`; in-memory store same; route POST duplicate → 409 `ErrorResponse` (red) → unique index migration (V3 or folded into V2), 23505 → `SkuAlreadyExists`, 409 output + docs; green
