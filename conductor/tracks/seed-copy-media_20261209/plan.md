@@ -1,6 +1,6 @@
 # Plan: seed-copy-media_20261209
 
-## Phase 1: Seed data file
+## Phase 1: Seed data file [checkpoint: f4fc57d]
 - [x] Task: Write offline verifier (red) 81c41f7
   - [x] `scripts/verify-seed-watches.sh`: asserts watches.json has 100 entries in WATCHES order, unique SKUs, CatalogRules-valid fields, imageUrl = photo `WATCH_IMAGE_IDS[i % 60]` (ids parsed from gshop `watchImages.ts`)
   - [x] Run → fails (no watches.json)
@@ -12,7 +12,7 @@
 - [x] Task: Conductor - User Manual Verification 'Seed data file' (Protocol in workflow.md)
 
 ## Phase 2: Seed script create + backfill
-- [ ] Task: Rewrite `seed-watches.sh` to read watches.json
+- [~] Task: Rewrite `seed-watches.sh` to read watches.json
   - [ ] POST new SKUs with all fields; mktemp for response files
   - [ ] Existing SKUs: GET /catalogs/{id}; PUT filling only absent longDescription / image pair; else skip
   - [ ] Counts created/backfilled/skipped/failed; inventory backfill unchanged; exit 1 on failure
