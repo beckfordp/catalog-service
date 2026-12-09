@@ -2,6 +2,7 @@
 
 package catalogservice
 
+import catalogservice.CatalogFixtures.details
 import cats.effect.IO
 import munit.CatsEffectSuite
 import org.http4s.circe.CirceEntityCodec._
@@ -71,7 +72,10 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
       for {
         store <- CatalogStore.inMemory[IO]
         routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
-        created <- store.create("Widget", "A widget", 1999, "sku-widget-1")
+        created <- store.create(
+          details("Widget", "A widget", 1999),
+          "sku-widget-1"
+        )
         response <- routes.orNotFound.run(
           Request[IO](
             method,

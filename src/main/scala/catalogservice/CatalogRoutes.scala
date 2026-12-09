@@ -327,7 +327,10 @@ object CatalogRoutes {
           req.name,
           req.description,
           req.priceCents,
-          req.sku
+          req.sku,
+          None,
+          None,
+          None
         ) match {
           case Left(invalid) =>
             logger
@@ -336,12 +339,7 @@ object CatalogRoutes {
           case Right(valid) =>
             for {
               entity <- store
-                .create(
-                  valid.details.name,
-                  valid.details.description,
-                  valid.details.priceCents,
-                  valid.sku
-                )
+                .create(valid.details, valid.sku)
                 .onError { case error =>
                   logger.error(Map.empty, error)(
                     "Persisting the catalog failed"
@@ -405,7 +403,10 @@ object CatalogRoutes {
       result <- CatalogRules.details(
         req.name,
         req.description,
-        req.priceCents
+        req.priceCents,
+        None,
+        None,
+        None
       ) match {
         case Left(invalid) =>
           logger
@@ -415,7 +416,7 @@ object CatalogRoutes {
             .as(Left(invalid))
         case Right(details) =>
           store
-            .update(id, details.name, details.description, details.priceCents)
+            .update(id, details)
             .flatMap {
               case Some(entity) =>
                 logger

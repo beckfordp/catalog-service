@@ -5,7 +5,7 @@ package catalogservice
 import cats.effect.{Async, Clock, Concurrent, Ref, Resource, Sync}
 import cats.effect.std.{Console, UUIDGen}
 import cats.syntax.all._
-import catalogservice.domain.{Catalog, CatalogId}
+import catalogservice.domain.{Catalog, CatalogDetails, CatalogId, Image}
 import fs2.io.net.Network
 import org.typelevel.otel4s.Attribute
 import org.typelevel.otel4s.metrics.Meter
@@ -18,20 +18,13 @@ import java.time.OffsetDateTime
 import java.util.UUID
 import scala.concurrent.duration.SECONDS
 
+/** Persistence for catalog entries. Writes take already-parsed
+  * `CatalogDetails`; `update` is a full replace of the mutable fields.
+  */
 trait CatalogStore[F[_]] {
-  def create(
-      name: String,
-      description: String,
-      priceCents: Int,
-      sku: String
-  ): F[Catalog]
+  def create(details: CatalogDetails, sku: String): F[Catalog]
   def get(id: CatalogId): F[Option[Catalog]]
-  def update(
-      id: CatalogId,
-      name: String,
-      description: String,
-      priceCents: Int
-  ): F[Option[Catalog]]
+  def update(id: CatalogId, details: CatalogDetails): F[Option[Catalog]]
   def delete(id: CatalogId): F[Boolean]
   def list(limit: Int, offset: Int): F[(List[Catalog], Long)]
   def ping: F[Boolean]
@@ -42,16 +35,21 @@ object CatalogStore {
   def inMemory[F[_]: Concurrent: Clock: UUIDGen]: F[CatalogStore[F]] =
     Ref.of[F, Map[CatalogId, Catalog]](Map.empty).map { ref =>
       new CatalogStore[F] {
-        def create(
-            name: String,
-            description: String,
-            priceCents: Int,
-            sku: String
-        ): F[Catalog] =
+        def create(details: CatalogDetails, sku: String): F[Catalog] =
           for {
             id <- UUIDGen[F].randomUUID.map(CatalogId.fromUuid)
             now <- Clock[F].realTimeInstant
-            entity = Catalog(id, name, description, priceCents, sku, now, now)
+            entity = Catalog(
+              id,
+              details.name,
+              details.description,
+              details.priceCents,
+              sku,
+              details.longDescription,
+              details.image,
+              now,
+              now
+            )
             _ <- ref.update(_ + (id -> entity))
           } yield entity
 
@@ -59,9 +57,7 @@ object CatalogStore {
 
         def update(
             id: CatalogId,
-            name: String,
-            description: String,
-            priceCents: Int
+            details: CatalogDetails
         ): F[Option[Catalog]] =
           for {
             now <- Clock[F].realTimeInstant
@@ -71,9 +67,11 @@ object CatalogStore {
                 case Some(existing) =>
                   val next =
                     existing.copy(
-                      name = name,
-                      description = description,
-                      priceCents = priceCents,
+                      name = details.name,
+                      description = details.description,
+                      priceCents = details.priceCents,
+                      longDescription = details.longDescription,
+                      image = details.image,
                       updatedAt = now
                     )
                   (entities + (id -> next), Some(next))
@@ -103,36 +101,94 @@ object CatalogStore {
       }
     }
 
-  private val insertCatalog: skunk.Query[
-    (UUID, String, String, Int, String),
-    (OffsetDateTime, OffsetDateTime)
-  ] =
-    sql"""
-      INSERT INTO "catalog" (id, name, description, price_cents, sku)
-      VALUES ($uuid, $text, $text, $int4, $text)
-      RETURNING created_at, updated_at
-    """.query(timestamptz *: timestamptz)
+  /** Row shape shared by every query that reads a full catalog entry back. */
+  private type Row = (
+      UUID,
+      String,
+      String,
+      Int,
+      String,
+      Option[String],
+      Option[String],
+      Option[String],
+      OffsetDateTime,
+      OffsetDateTime
+  )
 
-  private val selectCatalog: skunk.Query[
-    UUID,
-    (String, String, Int, String, OffsetDateTime, OffsetDateTime)
+  private val row: skunk.Decoder[Row] =
+    uuid *: text *: text *: int4 *: text *: text.opt *: text.opt *: text.opt *:
+      timestamptz *: timestamptz
+
+  private val columns =
+    sql"""id, name, description, price_cents, sku, long_description,
+          image_url, image_alt, created_at, updated_at"""
+
+  /** The DB check `catalog_image_url_alt_paired` keeps url/alt paired, so a row
+    * has an image exactly when both columns are set.
+    */
+  private def toCatalog(r: Row): Catalog = {
+    val (id, name, description, priceCents, sku, long, url, alt, c, u) = r
+    Catalog(
+      CatalogId.fromUuid(id),
+      name,
+      description,
+      priceCents,
+      sku,
+      long,
+      (url, alt).mapN(Image(_, _)),
+      c.toInstant,
+      u.toInstant
+    )
+  }
+
+  private val insertCatalog: skunk.Query[
+    (
+        UUID,
+        String,
+        String,
+        Int,
+        String,
+        Option[String],
+        Option[String],
+        Option[String]
+    ),
+    Row
   ] =
     sql"""
-      SELECT name, description, price_cents, sku, created_at, updated_at
+      INSERT INTO "catalog" (id, name, description, price_cents, sku,
+                             long_description, image_url, image_alt)
+      VALUES ($uuid, $text, $text, $int4, $text, ${text.opt}, ${text.opt},
+              ${text.opt})
+      RETURNING $columns
+    """.query(row)
+
+  private val selectCatalog: skunk.Query[UUID, Row] =
+    sql"""
+      SELECT $columns
       FROM "catalog"
       WHERE id = $uuid
-    """.query(text *: text *: int4 *: text *: timestamptz *: timestamptz)
+    """.query(row)
 
   private val updateCatalog: skunk.Query[
-    (String, String, Int, UUID),
-    (String, String, Int, String, OffsetDateTime, OffsetDateTime)
+    (
+        String,
+        String,
+        Int,
+        Option[String],
+        Option[String],
+        Option[String],
+        UUID
+    ),
+    Row
   ] =
     sql"""
       UPDATE "catalog"
-      SET name = $text, description = $text, price_cents = $int4, updated_at = now()
+      SET name = $text, description = $text, price_cents = $int4,
+          long_description = ${text.opt}, image_url = ${text.opt},
+          image_alt = ${text.opt}, updated_at = now()
       WHERE id = $uuid
-      RETURNING name, description, price_cents, sku, created_at, updated_at
-    """.query(text *: text *: int4 *: text *: timestamptz *: timestamptz)
+      RETURNING $columns
+    """.query(row)
 
   private val deleteCatalog: skunk.Query[UUID, UUID] =
     sql"""
@@ -149,19 +205,13 @@ object CatalogStore {
   // row. count(*) OVER() rides along with each row so the page and its total are
   // read from one consistent query result, not two separate round trips that
   // could otherwise observe different data if a write lands in between.
-  private val selectCatalogPage: skunk.Query[
-    (Int, Int),
-    (UUID, String, String, Int, String, OffsetDateTime, OffsetDateTime, Long)
-  ] =
+  private val selectCatalogPage: skunk.Query[(Int, Int), (Row, Long)] =
     sql"""
-      SELECT id, name, description, price_cents, sku, created_at, updated_at,
-             count(*) OVER() AS total_count
+      SELECT $columns, count(*) OVER() AS total_count
       FROM "catalog"
       ORDER BY created_at DESC, id DESC
       LIMIT $int4 OFFSET $int4
-    """.query(
-      uuid *: text *: text *: int4 *: text *: timestamptz *: timestamptz *: int8
-    )
+    """.query(row ~ int8)
 
   // Fallback for when selectCatalogPage returns zero rows (empty table, or
   // offset past the end) -- count(*) OVER() has no row to ride along with in
@@ -217,35 +267,30 @@ object CatalogStore {
               } yield a
 
             new CatalogStore[F] {
-              def create(
-                  name: String,
-                  description: String,
-                  priceCents: Int,
-                  sku: String
-              ): F[Catalog] =
+              def create(details: CatalogDetails, sku: String): F[Catalog] =
                 for {
                   id <- Sync[F].delay(UUID.randomUUID())
-                  timestamps <- timed("insert") {
+                  r <- timed("insert") {
                     pool.use { session =>
                       session
                         .prepare(insertCatalog)
                         .flatMap(
-                          _.unique((id, name, description, priceCents, sku))
+                          _.unique(
+                            (
+                              id,
+                              details.name,
+                              details.description,
+                              details.priceCents,
+                              sku,
+                              details.longDescription,
+                              details.image.map(_.url),
+                              details.image.map(_.alt)
+                            )
+                          )
                         )
                     }
                   }
-                } yield {
-                  val (createdAt, updatedAt) = timestamps
-                  Catalog(
-                    CatalogId.fromUuid(id),
-                    name,
-                    description,
-                    priceCents,
-                    sku,
-                    createdAt.toInstant,
-                    updatedAt.toInstant
-                  )
-                }
+                } yield toCatalog(r)
 
               def get(id: CatalogId): F[Option[Catalog]] =
                 timed("select") {
@@ -254,31 +299,11 @@ object CatalogStore {
                       .prepare(selectCatalog)
                       .flatMap(_.option(CatalogId.uuid(id)))
                   }
-                }.map(_.map {
-                  case (
-                        name,
-                        description,
-                        priceCents,
-                        sku,
-                        createdAt,
-                        updatedAt
-                      ) =>
-                    Catalog(
-                      id,
-                      name,
-                      description,
-                      priceCents,
-                      sku,
-                      createdAt.toInstant,
-                      updatedAt.toInstant
-                    )
-                })
+                }.map(_.map(toCatalog))
 
               def update(
                   id: CatalogId,
-                  name: String,
-                  description: String,
-                  priceCents: Int
+                  details: CatalogDetails
               ): F[Option[Catalog]] =
                 timed("update") {
                   pool.use { session =>
@@ -287,33 +312,18 @@ object CatalogStore {
                       .flatMap(
                         _.option(
                           (
-                            name,
-                            description,
-                            priceCents,
+                            details.name,
+                            details.description,
+                            details.priceCents,
+                            details.longDescription,
+                            details.image.map(_.url),
+                            details.image.map(_.alt),
                             CatalogId.uuid(id)
                           )
                         )
                       )
                   }
-                }.map(_.map {
-                  case (
-                        name,
-                        description,
-                        priceCents,
-                        sku,
-                        createdAt,
-                        updatedAt
-                      ) =>
-                    Catalog(
-                      id,
-                      name,
-                      description,
-                      priceCents,
-                      sku,
-                      createdAt.toInstant,
-                      updatedAt.toInstant
-                    )
-                })
+                }.map(_.map(toCatalog))
 
               def delete(id: CatalogId): F[Boolean] =
                 timed("delete") {
@@ -335,32 +345,11 @@ object CatalogStore {
                     }
                   }
                   total <- rows.headOption match {
-                    case Some((_, _, _, _, _, _, _, totalCount)) =>
-                      Sync[F].pure(totalCount)
-                    case None =>
+                    case Some((_, totalCount)) => Sync[F].pure(totalCount)
+                    case None                  =>
                       timed("count") { pool.use(_.unique(countCatalog)) }
                   }
-                } yield rows.map {
-                  case (
-                        id,
-                        name,
-                        description,
-                        priceCents,
-                        sku,
-                        createdAt,
-                        updatedAt,
-                        _
-                      ) =>
-                    Catalog(
-                      CatalogId.fromUuid(id),
-                      name,
-                      description,
-                      priceCents,
-                      sku,
-                      createdAt.toInstant,
-                      updatedAt.toInstant
-                    )
-                } -> total
+                } yield rows.map { case (r, _) => toCatalog(r) } -> total
 
               def ping: F[Boolean] =
                 timed("ping") {

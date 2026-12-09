@@ -2,6 +2,7 @@
 
 package catalogservice
 
+import catalogservice.CatalogFixtures.details
 import cats.effect.IO
 import cats.syntax.all._
 import com.dimafeng.testcontainers.PostgreSQLContainer
@@ -60,7 +61,10 @@ class CatalogStorePostgresSuite
         .postgres[IO](config, Meter.noop[IO])
         .use { store =>
           store
-            .create("Widget", "A very fine widget", 1999, "sku-widget-1")
+            .create(
+              details("Widget", "A very fine widget", 1999),
+              "sku-widget-1"
+            )
             .map { entity =>
               assert(entity.id.toString.nonEmpty)
             }
@@ -77,15 +81,11 @@ class CatalogStorePostgresSuite
         .use { store =>
           for {
             first <- store.create(
-              "Widget",
-              "A very fine widget",
-              1999,
+              details("Widget", "A very fine widget", 1999),
               "sku-widget-1"
             )
             second <- store.create(
-              "Widget",
-              "A very fine widget",
-              1999,
+              details("Widget", "A very fine widget", 1999),
               "sku-widget-1"
             )
           } yield assertNotEquals(first.id, second.id)
@@ -101,9 +101,7 @@ class CatalogStorePostgresSuite
         .use { store =>
           for {
             created <- store.create(
-              "Widget",
-              "A very fine widget",
-              1999,
+              details("Widget", "A very fine widget", 1999),
               "sku-widget-1"
             )
             found <- store.get(created.id)
@@ -133,16 +131,12 @@ class CatalogStorePostgresSuite
         .use { store =>
           for {
             created <- store.create(
-              "Widget",
-              "A very fine widget",
-              1999,
+              details("Widget", "A very fine widget", 1999),
               "sku-widget-1"
             )
             updated <- store.update(
               created.id,
-              "Widget",
-              "A very fine widget",
-              1999
+              details("Widget", "A very fine widget", 1999)
             )
           } yield {
             assertEquals(updated.map(_.id), Some(created.id))
@@ -164,9 +158,7 @@ class CatalogStorePostgresSuite
           store
             .update(
               CatalogId.fromUuid(java.util.UUID.randomUUID()),
-              "Widget",
-              "A very fine widget",
-              1999
+              details("Widget", "A very fine widget", 1999)
             )
             .map(assertEquals(_, None))
         }
@@ -183,9 +175,7 @@ class CatalogStorePostgresSuite
         .use { store =>
           for {
             created <- store.create(
-              "Widget",
-              "A very fine widget",
-              1999,
+              details("Widget", "A very fine widget", 1999),
               "sku-widget-1"
             )
             deleted <- store.delete(created.id)
@@ -244,9 +234,7 @@ class CatalogStorePostgresSuite
           .use { store =>
             for {
               created <- store.create(
-                "Widget",
-                "A very fine widget",
-                1999,
+                details("Widget", "A very fine widget", 1999),
                 "sku-widget-1"
               )
               _ <- store.get(created.id)
@@ -297,7 +285,10 @@ class CatalogStorePostgresSuite
           .use { store =>
             for {
               result <- store
-                .create("Widget", "A very fine widget", 1999, "sku-widget-1")
+                .create(
+                  details("Widget", "A very fine widget", 1999),
+                  "sku-widget-1"
+                )
                 .attempt
               metrics <- testMeter.collectMetrics
             } yield {
@@ -341,17 +332,13 @@ class CatalogStorePostgresSuite
           for {
             ready <- store.ping
             created <- store.create(
-              "Widget",
-              "A very fine widget",
-              1999,
+              details("Widget", "A very fine widget", 1999),
               "sku-widget-1"
             )
             read1 <- store.get(created.id)
             updated <- store.update(
               created.id,
-              "Widget",
-              "A very fine widget",
-              1999
+              details("Widget", "A very fine widget", 1999)
             )
             read2 <- store.get(created.id)
             deleted <- store.delete(created.id)
@@ -408,23 +395,17 @@ class CatalogStorePostgresSuite
         .use { store =>
           for {
             first <- store.create(
-              "Widget",
-              "A very fine widget",
-              1999,
+              details("Widget", "A very fine widget", 1999),
               "sku-widget-1"
             )
             _ <- IO.sleep(2.millis)
             second <- store.create(
-              "Gadget",
-              "A very fine gadget",
-              2999,
+              details("Gadget", "A very fine gadget", 2999),
               "sku-gadget-1"
             )
             _ <- IO.sleep(2.millis)
             third <- store.create(
-              "Gizmo",
-              "A very fine gizmo",
-              3999,
+              details("Gizmo", "A very fine gizmo", 3999),
               "sku-gizmo-1"
             )
             result <- store.list(20, 0)
@@ -444,37 +425,27 @@ class CatalogStorePostgresSuite
         .use { store =>
           for {
             first <- store.create(
-              "Widget",
-              "A very fine widget",
-              1999,
+              details("Widget", "A very fine widget", 1999),
               "sku-widget-1"
             )
             _ <- IO.sleep(2.millis)
             second <- store.create(
-              "Gadget",
-              "A very fine gadget",
-              2999,
+              details("Gadget", "A very fine gadget", 2999),
               "sku-gadget-1"
             )
             _ <- IO.sleep(2.millis)
             third <- store.create(
-              "Gizmo",
-              "A very fine gizmo",
-              3999,
+              details("Gizmo", "A very fine gizmo", 3999),
               "sku-gizmo-1"
             )
             _ <- IO.sleep(2.millis)
             fourth <- store.create(
-              "Doohickey",
-              "A very fine doohickey",
-              4999,
+              details("Doohickey", "A very fine doohickey", 4999),
               "sku-doohickey-1"
             )
             _ <- IO.sleep(2.millis)
             fifth <- store.create(
-              "Thingamajig",
-              "A very fine thingamajig",
-              5999,
+              details("Thingamajig", "A very fine thingamajig", 5999),
               "sku-thingamajig-1"
             )
             result <- store.list(2, 1)
@@ -491,28 +462,23 @@ class CatalogStorePostgresSuite
         .use { store =>
           for {
             _ <- store.create(
-              "Widget",
-              "A very fine widget",
-              1999,
+              details("Widget", "A very fine widget", 1999),
               "sku-widget-1"
             )
             _ <- store.create(
-              "Gadget",
-              "A very fine gadget",
-              2999,
+              details("Gadget", "A very fine gadget", 2999),
               "sku-gadget-1"
             )
-            _ <- store.create("Gizmo", "A very fine gizmo", 3999, "sku-gizmo-1")
             _ <- store.create(
-              "Doohickey",
-              "A very fine doohickey",
-              4999,
+              details("Gizmo", "A very fine gizmo", 3999),
+              "sku-gizmo-1"
+            )
+            _ <- store.create(
+              details("Doohickey", "A very fine doohickey", 4999),
               "sku-doohickey-1"
             )
             _ <- store.create(
-              "Thingamajig",
-              "A very fine thingamajig",
-              5999,
+              details("Thingamajig", "A very fine thingamajig", 5999),
               "sku-thingamajig-1"
             )
             result <- store.list(2, 0)
@@ -534,7 +500,9 @@ class CatalogStorePostgresSuite
         .use { store =>
           for {
             created <- (1 to 5).toList
-              .traverse(n => store.create(s"Item $n", "", n, s"sku-$n"))
+              .traverse(n =>
+                store.create(details(s"Item $n", "", n), s"sku-$n")
+              )
             _ <- tieCreatedAt(config)
             pages <- (0 until 5).toList
               .traverse(offset => store.list(1, offset))
@@ -543,6 +511,101 @@ class CatalogStorePostgresSuite
             created.map(c => CatalogId.render(c.id)).sorted.reverse
           )
         }
+    }
+  }
+
+  test("create and get round-trip long description and image") {
+    withContainers { postgres =>
+      val config = configFor(postgres)
+      Migrations.run[IO](config) *> CatalogStore
+        .postgres[IO](config, Meter.noop[IO])
+        .use { store =>
+          for {
+            created <- store.create(
+              CatalogFixtures.withCopyAndImage,
+              "sku-copy-1"
+            )
+            found <- store.get(created.id)
+          } yield {
+            val expected = CatalogFixtures.withCopyAndImage
+            assertEquals(found, Some(created))
+            assertEquals(created.longDescription, expected.longDescription)
+            assertEquals(created.image, expected.image)
+          }
+        }
+    }
+  }
+
+  test("create without copy or image round-trips None") {
+    withContainers { postgres =>
+      val config = configFor(postgres)
+      Migrations.run[IO](config) *> CatalogStore
+        .postgres[IO](config, Meter.noop[IO])
+        .use { store =>
+          for {
+            created <- store.create(
+              details("Widget", "Plain", 1999),
+              "sku-plain-1"
+            )
+            found <- store.get(created.id)
+          } yield assertEquals(
+            found.map(c => (c.longDescription, c.image)),
+            Some((None, None))
+          )
+        }
+    }
+  }
+
+  test("update with no copy or image clears them (full replace)") {
+    withContainers { postgres =>
+      val config = configFor(postgres)
+      Migrations.run[IO](config) *> CatalogStore
+        .postgres[IO](config, Meter.noop[IO])
+        .use { store =>
+          for {
+            created <- store.create(
+              CatalogFixtures.withCopyAndImage,
+              "sku-clear-1"
+            )
+            updated <- store.update(
+              created.id,
+              details("Widget", "Plain", 1999)
+            )
+            found <- store.get(created.id)
+          } yield {
+            assertEquals(
+              updated.map(c => (c.longDescription, c.image)),
+              Some((None, None))
+            )
+            assertEquals(
+              found.map(c => (c.longDescription, c.image)),
+              Some((None, None))
+            )
+          }
+        }
+    }
+  }
+
+  test("list returns long description and image") {
+    withContainers { postgres =>
+      val config = configFor(postgres)
+      Migrations.run[IO](config) *> truncateCatalogTable(config) *>
+        CatalogStore
+          .postgres[IO](config, Meter.noop[IO])
+          .use { store =>
+            for {
+              _ <- store.create(CatalogFixtures.withCopyAndImage, "sku-list-1")
+              page <- store.list(20, 0)
+            } yield assertEquals(
+              page._1.map(c => (c.longDescription, c.image)),
+              List(
+                (
+                  CatalogFixtures.withCopyAndImage.longDescription,
+                  CatalogFixtures.withCopyAndImage.image
+                )
+              )
+            )
+          }
     }
   }
 }

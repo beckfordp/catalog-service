@@ -2,9 +2,10 @@
 
 package catalogservice
 
+import catalogservice.CatalogFixtures.details
 import cats.effect.IO
 import cats.syntax.all._
-import catalogservice.domain.{Catalog, CatalogId}
+import catalogservice.domain.{Catalog, CatalogDetails, CatalogId}
 import munit.CatsEffectSuite
 import org.http4s.circe.CirceEntityCodec._
 import org.http4s.implicits._
@@ -44,20 +45,10 @@ class CatalogRoutesSuite extends CatsEffectSuite {
 
   private def failingStore(error: Throwable): CatalogStore[IO] =
     new CatalogStore[IO] {
-      def create(
-          name: String,
-          description: String,
-          priceCents: Int,
-          sku: String
-      ): IO[Catalog] =
+      def create(d: CatalogDetails, sku: String): IO[Catalog] =
         IO.raiseError(error)
       def get(id: CatalogId): IO[Option[Catalog]] = IO.pure(None)
-      def update(
-          id: CatalogId,
-          name: String,
-          description: String,
-          priceCents: Int
-      ): IO[Option[Catalog]] =
+      def update(id: CatalogId, d: CatalogDetails): IO[Option[Catalog]] =
         IO.raiseError(error)
       def delete(id: CatalogId): IO[Boolean] = IO.raiseError(error)
       def list(limit: Int, offset: Int): IO[(List[Catalog], Long)] =
@@ -719,20 +710,11 @@ class CatalogRoutesSuite extends CatsEffectSuite {
       baseStore <- CatalogStore.inMemory[IO]
       callCount <- IO.ref(0)
       countingStore = new CatalogStore[IO] {
-        def create(
-            name: String,
-            description: String,
-            priceCents: Int,
-            sku: String
-        ): IO[Catalog] = baseStore.create(name, description, priceCents, sku)
+        def create(d: CatalogDetails, sku: String): IO[Catalog] =
+          baseStore.create(d, sku)
         def get(id: CatalogId): IO[Option[Catalog]] = baseStore.get(id)
-        def update(
-            id: CatalogId,
-            name: String,
-            description: String,
-            priceCents: Int
-        ): IO[Option[Catalog]] =
-          baseStore.update(id, name, description, priceCents)
+        def update(id: CatalogId, d: CatalogDetails): IO[Option[Catalog]] =
+          baseStore.update(id, d)
         def delete(id: CatalogId): IO[Boolean] = baseStore.delete(id)
         def list(limit: Int, offset: Int): IO[(List[Catalog], Long)] =
           callCount.update(_ + 1) *> baseStore.list(limit, offset)
@@ -772,20 +754,11 @@ class CatalogRoutesSuite extends CatsEffectSuite {
       baseStore <- CatalogStore.inMemory[IO]
       callCount <- IO.ref(0)
       countingStore = new CatalogStore[IO] {
-        def create(
-            name: String,
-            description: String,
-            priceCents: Int,
-            sku: String
-        ): IO[Catalog] = baseStore.create(name, description, priceCents, sku)
+        def create(d: CatalogDetails, sku: String): IO[Catalog] =
+          baseStore.create(d, sku)
         def get(id: CatalogId): IO[Option[Catalog]] = baseStore.get(id)
-        def update(
-            id: CatalogId,
-            name: String,
-            description: String,
-            priceCents: Int
-        ): IO[Option[Catalog]] =
-          baseStore.update(id, name, description, priceCents)
+        def update(id: CatalogId, d: CatalogDetails): IO[Option[Catalog]] =
+          baseStore.update(id, d)
         def delete(id: CatalogId): IO[Boolean] = baseStore.delete(id)
         def list(limit: Int, offset: Int): IO[(List[Catalog], Long)] =
           callCount.update(_ + 1) *> baseStore.list(limit, offset)

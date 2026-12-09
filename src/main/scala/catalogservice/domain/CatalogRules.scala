@@ -6,14 +6,18 @@ package catalogservice.domain
 final case class CatalogDetails(
     name: String,
     description: String,
-    priceCents: Int
+    priceCents: Int,
+    longDescription: Option[String],
+    image: Option[Image]
 )
 
 /** A new catalog entry, parsed by `CatalogRules.newCatalog`. */
 final case class NewCatalog(details: CatalogDetails, sku: String)
 
 /** Field rules for create/update bodies, defined once: a non-blank name and
-  * SKU, a price of at least 0 cents. `description` may be empty.
+  * SKU, a price of at least 0 cents, a valid optional image (see `image`).
+  * `description` and `longDescription` may be empty; `longDescription` is
+  * uncapped.
   */
 object CatalogRules {
 
@@ -103,24 +107,34 @@ object CatalogRules {
   def details(
       name: String,
       description: String,
-      priceCents: Int
+      priceCents: Int,
+      longDescription: Option[String],
+      imageUrl: Option[String],
+      imageAlt: Option[String]
   ): Either[InvalidCatalog, CatalogDetails] =
     if (name.isBlank) Left(InvalidCatalog(blankNameMessage))
     else if (priceCents < 0)
       Left(InvalidCatalog(negativePriceMessage(priceCents)))
-    else Right(CatalogDetails(name, description, priceCents))
+    else
+      image(imageUrl, imageAlt).map(
+        CatalogDetails(name, description, priceCents, longDescription, _)
+      )
 
   def newCatalog(
       name: String,
       description: String,
       priceCents: Int,
-      sku: String
+      sku: String,
+      longDescription: Option[String],
+      imageUrl: Option[String],
+      imageAlt: Option[String]
   ): Either[InvalidCatalog, NewCatalog] =
-    details(name, description, priceCents).flatMap { d =>
-      Either.cond(
-        !sku.isBlank,
-        NewCatalog(d, sku),
-        InvalidCatalog(blankSkuMessage)
-      )
-    }
+    details(name, description, priceCents, longDescription, imageUrl, imageAlt)
+      .flatMap { d =>
+        Either.cond(
+          !sku.isBlank,
+          NewCatalog(d, sku),
+          InvalidCatalog(blankSkuMessage)
+        )
+      }
 }

@@ -2,6 +2,7 @@
 
 package catalogservice
 
+import catalogservice.CatalogFixtures.details
 import cats.effect.IO
 import cats.effect.std.UUIDGen
 import cats.effect.{Clock, Concurrent}
@@ -18,9 +19,7 @@ class CatalogStoreSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       entity <- store.create(
-        "Widget",
-        "A very fine widget",
-        1999,
+        details("Widget", "A very fine widget", 1999),
         "sku-widget-1"
       )
     } yield assert(entity.id.toString.nonEmpty)
@@ -30,9 +29,7 @@ class CatalogStoreSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       created <- store.create(
-        "Widget",
-        "A very fine widget",
-        1999,
+        details("Widget", "A very fine widget", 1999),
         "sku-widget-1"
       )
       found <- store.get(created.id)
@@ -50,15 +47,11 @@ class CatalogStoreSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       first <- store.create(
-        "Widget",
-        "A very fine widget",
-        1999,
+        details("Widget", "A very fine widget", 1999),
         "sku-widget-1"
       )
       second <- store.create(
-        "Widget",
-        "A very fine widget",
-        1999,
+        details("Widget", "A very fine widget", 1999),
         "sku-widget-1"
       )
     } yield assertNotEquals(first.id, second.id)
@@ -70,12 +63,13 @@ class CatalogStoreSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       created <- store.create(
-        "Widget",
-        "A very fine widget",
-        1999,
+        details("Widget", "A very fine widget", 1999),
         "sku-widget-1"
       )
-      updated <- store.update(created.id, "Widget", "A very fine widget", 1999)
+      updated <- store.update(
+        created.id,
+        details("Widget", "A very fine widget", 1999)
+      )
     } yield {
       assertEquals(updated.map(_.id), Some(created.id))
       assert(
@@ -90,9 +84,7 @@ class CatalogStoreSuite extends CatsEffectSuite {
       store <- CatalogStore.inMemory[IO]
       result <- store.update(
         CatalogId.fromUuid(UUID.randomUUID()),
-        "Widget",
-        "A very fine widget",
-        1999
+        details("Widget", "A very fine widget", 1999)
       )
     } yield assertEquals(result, None)
   }
@@ -103,9 +95,7 @@ class CatalogStoreSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       created <- store.create(
-        "Widget",
-        "A very fine widget",
-        1999,
+        details("Widget", "A very fine widget", 1999),
         "sku-widget-1"
       )
       deleted <- store.delete(created.id)
@@ -134,20 +124,19 @@ class CatalogStoreSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       first <- store.create(
-        "Widget",
-        "A very fine widget",
-        1999,
+        details("Widget", "A very fine widget", 1999),
         "sku-widget-1"
       )
       _ <- IO.sleep(2.millis)
       second <- store.create(
-        "Gadget",
-        "A very fine gadget",
-        2999,
+        details("Gadget", "A very fine gadget", 2999),
         "sku-gadget-1"
       )
       _ <- IO.sleep(2.millis)
-      third <- store.create("Gizmo", "A very fine gizmo", 3999, "sku-gizmo-1")
+      third <- store.create(
+        details("Gizmo", "A very fine gizmo", 3999),
+        "sku-gizmo-1"
+      )
       result <- store.list(20, 0)
     } yield assertEquals(
       result._1.map(_.id),
@@ -159,32 +148,27 @@ class CatalogStoreSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       first <- store.create(
-        "Widget",
-        "A very fine widget",
-        1999,
+        details("Widget", "A very fine widget", 1999),
         "sku-widget-1"
       )
       _ <- IO.sleep(2.millis)
       second <- store.create(
-        "Gadget",
-        "A very fine gadget",
-        2999,
+        details("Gadget", "A very fine gadget", 2999),
         "sku-gadget-1"
       )
       _ <- IO.sleep(2.millis)
-      third <- store.create("Gizmo", "A very fine gizmo", 3999, "sku-gizmo-1")
+      third <- store.create(
+        details("Gizmo", "A very fine gizmo", 3999),
+        "sku-gizmo-1"
+      )
       _ <- IO.sleep(2.millis)
       fourth <- store.create(
-        "Doohickey",
-        "A very fine doohickey",
-        4999,
+        details("Doohickey", "A very fine doohickey", 4999),
         "sku-doohickey-1"
       )
       _ <- IO.sleep(2.millis)
       fifth <- store.create(
-        "Thingamajig",
-        "A very fine thingamajig",
-        5999,
+        details("Thingamajig", "A very fine thingamajig", 5999),
         "sku-thingamajig-1"
       )
       result <- store.list(2, 1)
@@ -194,19 +178,24 @@ class CatalogStoreSuite extends CatsEffectSuite {
   test("list returns the correct total count regardless of page size") {
     for {
       store <- CatalogStore.inMemory[IO]
-      _ <- store.create("Widget", "A very fine widget", 1999, "sku-widget-1")
-      _ <- store.create("Gadget", "A very fine gadget", 2999, "sku-gadget-1")
-      _ <- store.create("Gizmo", "A very fine gizmo", 3999, "sku-gizmo-1")
       _ <- store.create(
-        "Doohickey",
-        "A very fine doohickey",
-        4999,
+        details("Widget", "A very fine widget", 1999),
+        "sku-widget-1"
+      )
+      _ <- store.create(
+        details("Gadget", "A very fine gadget", 2999),
+        "sku-gadget-1"
+      )
+      _ <- store.create(
+        details("Gizmo", "A very fine gizmo", 3999),
+        "sku-gizmo-1"
+      )
+      _ <- store.create(
+        details("Doohickey", "A very fine doohickey", 4999),
         "sku-doohickey-1"
       )
       _ <- store.create(
-        "Thingamajig",
-        "A very fine thingamajig",
-        5999,
+        details("Thingamajig", "A very fine thingamajig", 5999),
         "sku-thingamajig-1"
       )
       result <- store.list(2, 0)
@@ -233,7 +222,7 @@ class CatalogStoreSuite extends CatsEffectSuite {
           UUIDGen[IO]
         )
         created <- (1 to 5).toList.traverse(n =>
-          store.create(s"Item $n", "", n, s"sku-$n")
+          store.create(details(s"Item $n", "", n), s"sku-$n")
         )
         pages <- (0 until 5).toList.traverse(offset => store.list(1, offset))
       } yield {
@@ -243,6 +232,52 @@ class CatalogStoreSuite extends CatsEffectSuite {
           created.map(c => CatalogId.render(c.id)).sorted.reverse
         )
       }
+    )
+  }
+
+  test("create and get round-trip long description and image") {
+    for {
+      store <- CatalogStore.inMemory[IO]
+      created <- store.create(CatalogFixtures.withCopyAndImage, "sku-widget-1")
+      found <- store.get(created.id)
+    } yield {
+      val expected = CatalogFixtures.withCopyAndImage
+      assertEquals(found.map(_.longDescription), Some(expected.longDescription))
+      assertEquals(found.map(_.image), Some(expected.image))
+    }
+  }
+
+  test("update with no copy or image clears them (full replace)") {
+    for {
+      store <- CatalogStore.inMemory[IO]
+      created <- store.create(CatalogFixtures.withCopyAndImage, "sku-widget-1")
+      updated <- store.update(created.id, details("Widget", "Plain", 1999))
+      found <- store.get(created.id)
+    } yield {
+      assertEquals(
+        updated.map(c => (c.longDescription, c.image)),
+        Some((None, None))
+      )
+      assertEquals(
+        found.map(c => (c.longDescription, c.image)),
+        Some((None, None))
+      )
+    }
+  }
+
+  test("list returns long description and image") {
+    for {
+      store <- CatalogStore.inMemory[IO]
+      _ <- store.create(CatalogFixtures.withCopyAndImage, "sku-widget-1")
+      page <- store.list(20, 0)
+    } yield assertEquals(
+      page._1.map(c => (c.longDescription, c.image)),
+      List(
+        (
+          CatalogFixtures.withCopyAndImage.longDescription,
+          CatalogFixtures.withCopyAndImage.image
+        )
+      )
     )
   }
 }
