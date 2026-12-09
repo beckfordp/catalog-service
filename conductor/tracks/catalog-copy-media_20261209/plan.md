@@ -8,7 +8,7 @@
 - [x] Task: Conductor - User Manual Verification 'Phase 1: Copy and media fields' (Protocol in workflow.md) — scripts/verify-catalog-copy-media.sh
 
 ## Phase 2: Unique SKU (ADM-14a)
-- [~] Task: tests first — Postgres suite: second insert same SKU → `SkuAlreadyExists`; in-memory store same; route POST duplicate → 409 `ErrorResponse` (red) → unique index migration (V3 or folded into V2), 23505 → `SkuAlreadyExists`, 409 output + docs; green
+- [x] Task: tests first — Postgres suite: second insert same SKU → `SkuAlreadyExists`; in-memory store same; route POST duplicate → 409 `ErrorResponse` (red) → unique index migration (V3 or folded into V2), 23505 → `SkuAlreadyExists`, 409 output + docs; green cc02a49
 - [ ] Task: Conductor - User Manual Verification 'Phase 2: Unique SKU' (Protocol in workflow.md)
 
 ## Phase 3: List cache invalidation (ADM-14b)
