@@ -1,0 +1,12 @@
+# Plan: catalog-search_20261209
+
+## Phase 1: Search
+- [ ] Task: CatalogSearch domain (red/green)
+- [ ] Task: Store list(search) in-memory + Postgres (red/green)
+- [ ] Task: Route `q`, 400, cache bypass, docs (red/green)
+- [ ] Task: Conductor - User Manual Verification 'Search' (Protocol in workflow.md)
+
+## Phase 2: Live check and docs
+- [ ] Task: verify-catalog-search.sh; run with list verifiers
+- [ ] Task: contract-deltas.md, product.md
+- [ ] Task: Conductor - User Manual Verification 'Live check and docs' (Protocol in workflow.md)
