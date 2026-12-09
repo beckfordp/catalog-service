@@ -1,0 +1,1 @@
+Task 1.4 REST docs (ADM-12). Examples carry longDescription/imageUrl/imageAlt; 400 description lists image rules; POST/PATCH/list descriptions mention copy/image, full-replace clearing, summary list. CatalogDocsSuite asserts rendered yaml. 135 green.
