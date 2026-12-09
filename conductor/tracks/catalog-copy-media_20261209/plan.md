@@ -7,9 +7,9 @@
 - [x] Task: REST docs — descriptions/examples for new fields + summary DTO; `CatalogDocsSuite` green eeaaff5
 - [x] Task: Conductor - User Manual Verification 'Phase 1: Copy and media fields' (Protocol in workflow.md) — scripts/verify-catalog-copy-media.sh
 
-## Phase 2: Unique SKU (ADM-14a)
+## Phase 2: Unique SKU (ADM-14a) [checkpoint: b2b9fa3]
 - [x] Task: tests first — Postgres suite: second insert same SKU → `SkuAlreadyExists`; in-memory store same; route POST duplicate → 409 `ErrorResponse` (red) → unique index migration (V3 or folded into V2), 23505 → `SkuAlreadyExists`, 409 output + docs; green cc02a49
-- [ ] Task: Conductor - User Manual Verification 'Phase 2: Unique SKU' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 2: Unique SKU' (Protocol in workflow.md) — scripts/verify-catalog-copy-media.sh
 
 ## Phase 3: List cache invalidation (ADM-14b)
 - [ ] Task: tests first — `CatalogListCacheSuite` (Redis): `invalidate` bumps generation, old page misses; in-memory same contract; route suite: create/update/delete then list reflects change immediately; fallback suite: invalidate error logged WARN, write still 2xx (red) → `CatalogListCache.invalidate` (gen key, keys `catalog:list:g{gen}:{limit}:{offset}`), metered passthrough, routes call after successful writes; green
