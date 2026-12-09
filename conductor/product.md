@@ -48,6 +48,10 @@ field-spec applied from `gluon/specs/catalog.yaml`, then hand-extended per
   `dev-operator-token`; dev gate, not production auth). Missing or wrong →
   `401 {"error": "Invalid operator token"}` before any validation; reads stay
   open; CORS allows `Authorization`; the token is never logged.
+- **Admin search** (gluon ADM-18, 2026-12-09) — `GET /catalogs?q=` matches
+  a case-insensitive substring of `name` or `sku` (literal `%`/`_`; trimmed,
+  blank = none; over 100 chars → `400`), ANDed with `status` and paging;
+  `X-Total-Count` counts matches. Searches bypass the list cache.
 - **`GET /catalogs`** (US-1.1, done 2026-10-02) — browse/list endpoint.
   Optional `limit` (default 20, max 100) and `offset` (default 0) query
   params (`domain.Page`); results ordered newest-first (`created_at DESC`,
