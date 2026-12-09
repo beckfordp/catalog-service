@@ -3,6 +3,9 @@
 This file tracks all major tracks for the project.
 
 
+- [~] **Track: ADM-16 — operator token on catalogue writes (US-28.6)**
+  *Link: [./tracks/catalog-operator-token_20261209/](./tracks/catalog-operator-token_20261209/)*
+
 ---
 
 ## Backlog
