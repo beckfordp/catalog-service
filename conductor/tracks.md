@@ -2,7 +2,7 @@
 
 This file tracks all major tracks for the project.
 
-- [~] **Track: ADM-12 + ADM-14 — copy/media fields, unique SKU, write-invalidated list cache**
+- [x] **Track: ADM-12 + ADM-14 — copy/media fields, unique SKU, write-invalidated list cache**
   *Link: [./tracks/catalog-copy-media_20261209/](./tracks/catalog-copy-media_20261209/)*
 
 

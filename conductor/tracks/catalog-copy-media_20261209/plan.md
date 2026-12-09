@@ -15,7 +15,7 @@
 - [x] Task: tests first — `CatalogListCacheSuite` (Redis): `invalidate` bumps generation, old page misses; in-memory same contract; route suite: create/update/delete then list reflects change immediately; fallback suite: invalidate error logged WARN, write still 2xx (red) → `CatalogListCache.invalidate` (gen key, keys `catalog:list:g{gen}:{limit}:{offset}`), metered passthrough, routes call after successful writes; green 71db5fa
 - [x] Task: Conductor - User Manual Verification 'Phase 3: List cache invalidation' (Protocol in workflow.md) — scripts/verify-catalog-copy-media.sh
 
-## Phase 4: Docs and contract deltas
+## Phase 4: Docs and contract deltas [checkpoint: b869c1d]
 - [x] Task: `product.md` (domain model, unique SKU, write-invalidated cache); README examples (fix stale drift) c258864
 - [x] Task: `contract-deltas.md` in track for Rust pass — new fields + validation, summary list shape, 409, cache-invalidation semantics f642bb3
-- [ ] Task: Conductor - User Manual Verification 'Phase 4: Docs and contract deltas' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Phase 4: Docs and contract deltas' (Protocol in workflow.md) — scripts/verify-rest-docs.sh
