@@ -24,6 +24,7 @@ class CatalogListCacheSuite extends CatsEffectSuite with TestContainerForAll {
       sku = sku,
       imageUrl = Some("https://images.unsplash.com/photo-1?w=800"),
       imageAlt = Some("A widget"),
+      status = "active",
       createdAt = java.time.Instant.parse("2026-01-01T00:00:00Z"),
       updatedAt = java.time.Instant.parse("2026-01-01T00:00:00Z")
     )

@@ -32,6 +32,10 @@ enum CatalogStatusFilter {
 
 object CatalogStatusFilter {
 
+  /** Client-facing message for an unknown `status` query value. */
+  val invalidMessage: String =
+    s"status must be one of ${(CatalogStatus.values.map(_.wire) :+ "all").mkString(", ")}"
+
   /** The storefront's view: active products only. */
   val default: CatalogStatusFilter = Only(CatalogStatus.Active)
 

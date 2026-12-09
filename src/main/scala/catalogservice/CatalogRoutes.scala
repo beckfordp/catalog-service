@@ -7,13 +7,15 @@ import cats.effect.Async
 import cats.syntax.all._
 import io.circe.Codec
 import catalogservice.domain.{
-  CatalogStatusFilter,
   Catalog,
+  CatalogStatus,
+  CatalogStatusFilter,
   CatalogId,
   CatalogNotFound,
   CatalogRules,
   InvalidCatalog,
   InvalidPagination,
+  InvalidStatusFilter,
   Page,
   SkuAlreadyExists
 }
@@ -92,7 +94,12 @@ final case class UpdateCatalogRequest(
       "Image alt text, non-blank, at most 300 characters. Required with `imageUrl`, rejected without it."
     )
     @encodedExample("Rolex Submariner on a dark background")
-    imageAlt: Option[String] = None
+    imageAlt: Option[String] = None,
+    @description(
+      "`active` or `retired`. Omitted leaves the status unchanged (unlike the other optional fields), so a copy edit never un-retires a product."
+    )
+    @encodedExample("retired")
+    status: Option[String] = None
 )
 
 object UpdateCatalogRequest {
@@ -127,6 +134,11 @@ final case class CatalogResponse(
     @description("Image alt text; present exactly when `imageUrl` is.")
     @encodedExample("Rolex Submariner on a dark background")
     imageAlt: Option[String],
+    @description(
+      "`active` (on sale) or `retired` (hidden from the default list, still readable by id)."
+    )
+    @encodedExample("active")
+    status: String,
     @description("When the entry was created (UTC).")
     @encodedExample("2026-11-01T09:30:00Z")
     createdAt: java.time.Instant,
@@ -148,6 +160,7 @@ object CatalogResponse {
       entity.longDescription,
       entity.image.map(_.url),
       entity.image.map(_.alt),
+      entity.status.wire,
       entity.createdAt,
       entity.updatedAt
     )
@@ -178,6 +191,11 @@ final case class CatalogSummaryResponse(
     @description("Image alt text; present exactly when `imageUrl` is.")
     @encodedExample("Rolex Submariner on a dark background")
     imageAlt: Option[String],
+    @description(
+      "`active` (on sale) or `retired` (hidden from the default list, still readable by id)."
+    )
+    @encodedExample("active")
+    status: String,
     @description("When the entry was created (UTC).")
     @encodedExample("2026-11-01T09:30:00Z")
     createdAt: java.time.Instant,
@@ -198,6 +216,7 @@ object CatalogSummaryResponse {
       entity.sku,
       entity.image.map(_.url),
       entity.image.map(_.alt),
+      entity.status.wire,
       entity.createdAt,
       entity.updatedAt
     )
@@ -226,6 +245,8 @@ object CatalogRoutes {
   private val notFoundBody = ErrorResponse("Catalog not found")
   private val invalidPaginationBody =
     ErrorResponse("Invalid pagination parameters")
+  private val invalidStatusFilterBody =
+    ErrorResponse(CatalogStatusFilter.invalidMessage)
 
   private val exampleCreateRequest = CreateCatalogRequest(
     "Rolex Submariner",
@@ -243,7 +264,8 @@ object CatalogRoutes {
     exampleCreateRequest.priceCents,
     exampleCreateRequest.longDescription,
     exampleCreateRequest.imageUrl,
-    exampleCreateRequest.imageAlt
+    exampleCreateRequest.imageAlt,
+    Some(CatalogStatus.Retired.wire)
   )
 
   private val exampleCatalog = CatalogResponse(
@@ -255,6 +277,7 @@ object CatalogRoutes {
     exampleCreateRequest.longDescription,
     exampleCreateRequest.imageUrl,
     exampleCreateRequest.imageAlt,
+    CatalogStatus.Active.wire,
     java.time.Instant.parse("2026-11-01T09:30:00Z"),
     java.time.Instant.parse("2026-11-01T09:45:00Z")
   )
@@ -267,6 +290,7 @@ object CatalogRoutes {
     exampleCatalog.sku,
     exampleCatalog.imageUrl,
     exampleCatalog.imageAlt,
+    exampleCatalog.status,
     exampleCatalog.createdAt,
     exampleCatalog.updatedAt
   )
@@ -292,7 +316,7 @@ object CatalogRoutes {
       statusCode(StatusCode.BadRequest)
         .and(
           errorBody(
-            "The body breaks a catalog rule: blank `name`/`sku`, `priceCents` < 0, or a bad image — not an absolute https `imageUrl` (max 2048), `imageUrl` without non-blank `imageAlt` (max 300), or `imageAlt` without `imageUrl`.",
+            "The body breaks a catalog rule: blank `name`/`sku`, `priceCents` < 0, or a bad image — not an absolute https `imageUrl` (max 2048), `imageUrl` without non-blank `imageAlt` (max 300), or `imageAlt` without `imageUrl`; on update, a `status` other than `active`/`retired`.",
             ErrorResponse(CatalogRules.negativePriceMessage(-1))
           )
         )
@@ -367,7 +391,7 @@ object CatalogRoutes {
       .errorOut(notFoundOutput)
       .summary("Get a catalog entry")
       .description(
-        "Read from Postgres (not cached). 404 unknown id; 400 malformed id (tapir decode failure)."
+        "Read from Postgres (not cached). Returns retired entries too (orders and carts keep resolving their SKUs). 404 unknown id; 400 malformed id (tapir decode failure)."
       )
       .tag(tag)
 
@@ -384,7 +408,7 @@ object CatalogRoutes {
       .errorOut(updateErrorOutput)
       .summary("Update a catalog entry")
       .description(
-        "Full replace of the mutable fields: name/description/priceCents required, `sku` immutable, omitted optional fields are cleared (`longDescription`, `imageUrl`, `imageAlt`). Safe to repeat (only `updatedAt` advances). Body validated before lookup: 400, then 404."
+        "Full replace of the mutable fields: name/description/priceCents required, `sku` immutable, omitted optional fields are cleared (`longDescription`, `imageUrl`, `imageAlt`). `status` is the exception: omitted leaves it unchanged. Retire with `status: retired`, restore with `status: active`. Safe to repeat (only `updatedAt` advances). Body validated before lookup: 400, then 404."
       )
       .tag(tag)
 
@@ -410,28 +434,39 @@ object CatalogRoutes {
       .out(statusCode(StatusCode.NoContent))
       .errorOut(notFoundOutput)
       .summary("Delete a catalog entry")
-      .description("Hard delete; repeating returns 404.")
+      .description(
+        "Hard delete, for dev cleanup; operators retire instead (PATCH `status: retired`), so past orders keep resolving the SKU. Repeating returns 404."
+      )
       .tag(tag)
 
-  private val invalidPaginationOutput: EndpointOutput[InvalidPagination.type] =
-    oneOf[InvalidPagination.type](
-      oneOfVariant(
+  /** GET /catalogs: bad pagination or an unknown `status` filter (400). */
+  private type ListError = InvalidPagination.type | InvalidStatusFilter.type
+
+  // One 400 variant: tapir merges same-status variants in the docs, keeping
+  // only the first description, so both causes share one.
+  private val listErrorOutput: EndpointOutput[ListError] =
+    oneOf[ListError](
+      oneOfDefaultVariant(
         statusCode(StatusCode.BadRequest)
           .and(
             errorBody(
-              "`limit` outside 1–100 or `offset` < 0.",
+              "`limit` outside 1–100, `offset` < 0, or `status` not active, retired or all.",
               invalidPaginationBody
             )
           )
-          .map[InvalidPagination.type](_ => InvalidPagination)(_ =>
-            invalidPaginationBody
-          )
+          .map[ListError](e =>
+            if (e == invalidStatusFilterBody) InvalidStatusFilter
+            else InvalidPagination
+          ) {
+            case InvalidPagination   => invalidPaginationBody
+            case InvalidStatusFilter => invalidStatusFilterBody
+          }
       )
     )
 
   private val listCatalogsEndpoint: PublicEndpoint[
-    (Option[Int], Option[Int]),
-    InvalidPagination.type,
+    (Option[Int], Option[Int], Option[String]),
+    ListError,
     (List[CatalogSummaryResponse], String),
     Any
   ] =
@@ -447,16 +482,23 @@ object CatalogRoutes {
           .description("Entries to skip (default 0).")
           .example(Some(0))
       )
+      .in(
+        query[Option[String]]("status")
+          .description("`active` (default), `retired` or `all`.")
+          .example(Some(CatalogStatus.Active.wire))
+      )
       .out(jsonBody[List[CatalogSummaryResponse]].example(List(exampleSummary)))
       .out(
         header[String]("X-Total-Count")
-          .description("Total catalog entries, independent of limit/offset.")
+          .description(
+            "Total entries matching `status`, independent of limit/offset."
+          )
           .example("42")
       )
-      .errorOut(invalidPaginationOutput)
+      .errorOut(listErrorOutput)
       .summary("List catalog entries")
       .description(
-        "One page of card summaries (no `longDescription` — read `GET /catalogs/{id}`), newest first (ties by id); `X-Total-Count` is the true total. Redis-cached per (limit, offset) with a 60s default TTL; every write invalidates all cached pages; falls back to Postgres if Redis fails. Bad limit/offset → 400."
+        "One page of card summaries (no `longDescription` — read `GET /catalogs/{id}`), newest first (ties by id); `X-Total-Count` is the true total. Filtered by `status` (default `active`, so retired products drop out of the storefront). Cached per (status, limit, offset) with a 60s default TTL; every write invalidates all cached pages; falls back to Postgres if Redis fails. Bad limit/offset/status → 400."
       )
       .tag(tag)
 
@@ -572,23 +614,26 @@ object CatalogRoutes {
           "catalog_id" -> renderedId
         )
       )("Received request")
-      result <- CatalogRules.details(
-        req.name,
-        req.description,
-        req.priceCents,
-        req.longDescription,
-        req.imageUrl,
-        req.imageAlt
-      ) match {
+      result <- (for {
+        details <- CatalogRules.details(
+          req.name,
+          req.description,
+          req.priceCents,
+          req.longDescription,
+          req.imageUrl,
+          req.imageAlt
+        )
+        status <- CatalogRules.status(req.status)
+      } yield (details, status)) match {
         case Left(invalid) =>
           logger
             .warn(Map("catalog_id" -> renderedId, "reason" -> invalid.reason))(
               "Invalid catalog"
             )
             .as(Left(invalid))
-        case Right(details) =>
+        case Right((details, status)) =>
           store
-            .update(id, details, None)
+            .update(id, details, status)
             .flatMap {
               case Some(entity) =>
                 invalidateList(cache, logger) *>
@@ -662,8 +707,13 @@ object CatalogRoutes {
       logger: StructuredLogger[F],
       cache: CatalogListCache[F]
   ): ServerEndpoint[Any, F] = {
-    def pageContext(page: Page, cacheOutcome: String): Map[String, String] =
+    def pageContext(
+        filter: CatalogStatusFilter,
+        page: Page,
+        cacheOutcome: String
+    ): Map[String, String] =
       Map(
+        "status" -> filter.wire,
         "limit" -> page.limit.toString,
         "offset" -> page.offset.toString,
         "cache" -> cacheOutcome
@@ -673,12 +723,13 @@ object CatalogRoutes {
     // surfaced. `generation` is None after a cache read error: nothing to
     // file the page under, so it isn't cached.
     def fromStore(
+        filter: CatalogStatusFilter,
         page: Page,
         generation: Option[Long]
     ): F[(List[CatalogSummaryResponse], String)] =
       for {
         (catalogs, total) <- store.list(
-          CatalogStatusFilter.All,
+          filter,
           page.limit,
           page.offset
         )
@@ -687,53 +738,73 @@ object CatalogRoutes {
           cache
             .set(
               g,
-              CatalogStatusFilter.All,
+              filter,
               page.limit,
               page.offset,
               responses,
               total
             )
             .handleErrorWith(error =>
-              logger.warn(pageContext(page, "write_error"), error)(
+              logger.warn(pageContext(filter, page, "write_error"), error)(
                 "Catalog-list cache write failed - response unaffected"
               )
             )
         )
-        _ <- logger.info(pageContext(page, "miss"))("Request completed")
+        _ <- logger.info(pageContext(filter, page, "miss"))(
+          "Request completed"
+        )
       } yield (responses, total.toString)
 
-    def serve(page: Page): F[(List[CatalogSummaryResponse], String)] =
+    def serve(
+        filter: CatalogStatusFilter,
+        page: Page
+    ): F[(List[CatalogSummaryResponse], String)] =
       cache
-        .get(CatalogStatusFilter.All, page.limit, page.offset)
+        .get(filter, page.limit, page.offset)
         .attempt
         .flatMap {
           case Right(CachedPage.Hit(catalogs, total)) =>
             logger
-              .info(pageContext(page, "hit"))("Request completed")
+              .info(pageContext(filter, page, "hit"))("Request completed")
               .as((catalogs, total.toString))
           case Right(CachedPage.Miss(generation)) =>
-            fromStore(page, Some(generation))
+            fromStore(filter, page, Some(generation))
           case Left(error) =>
-            logger.warn(pageContext(page, "read_error"), error)(
+            logger.warn(pageContext(filter, page, "read_error"), error)(
               "Catalog-list cache read failed - falling back to Postgres"
-            ) *> fromStore(page, None)
+            ) *> fromStore(filter, page, None)
         }
 
-    listCatalogsEndpoint.serverLogic[F] { case (limitParam, offsetParam) =>
-      logger.info(Map("method" -> "GET", "path" -> "/catalogs"))(
-        "Received request"
-      ) *> (Page.from(limitParam, offsetParam) match {
-        case Left(invalid) =>
-          logger
-            .warn(
-              Map(
-                "limit" -> limitParam.fold("")(_.toString),
-                "offset" -> offsetParam.fold("")(_.toString)
-              )
-            )("Invalid pagination parameters")
-            .as(Left(invalid))
-        case Right(page) => serve(page).map(Right(_))
-      })
+    type Listed = (List[CatalogSummaryResponse], String)
+
+    listCatalogsEndpoint.serverLogic[F] {
+      case (limitParam, offsetParam, statusParam) =>
+        val result: F[Either[ListError, Listed]] =
+          (
+            Page.from(limitParam, offsetParam),
+            CatalogStatusFilter.from(statusParam)
+          ) match {
+            case (Left(invalid), _) =>
+              logger
+                .warn(
+                  Map(
+                    "limit" -> limitParam.fold("")(_.toString),
+                    "offset" -> offsetParam.fold("")(_.toString)
+                  )
+                )("Invalid pagination parameters")
+                .as(Left(invalid))
+            case (_, Left(invalid)) =>
+              logger
+                .warn(Map("status" -> statusParam.getOrElse("")))(
+                  "Invalid status filter"
+                )
+                .as(Left(invalid))
+            case (Right(page), Right(filter)) =>
+              serve(filter, page).map(Right(_))
+          }
+        logger.info(Map("method" -> "GET", "path" -> "/catalogs"))(
+          "Received request"
+        ) *> result
     }
   }
 
