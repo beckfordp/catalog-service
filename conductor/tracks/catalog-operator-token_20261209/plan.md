@@ -7,7 +7,7 @@
 - [x] Task: CORS allows Authorization (red/green CorsSuite) 46b17b4
 - [x] Task: Conductor - User Manual Verification 'Gate writes' (Protocol in workflow.md)
 
-## Phase 2: Callers and live check
+## Phase 2: Callers and live check [checkpoint: bfac501]
 - [x] Task: seed + verify scripts send the token; `verify-catalog-operator-token.sh`; run them all live fa5ceb4
 - [x] Task: contract-deltas.md, product.md 0eeb99e
 - [x] Task: Conductor - User Manual Verification 'Callers and live check' (Protocol in workflow.md)
