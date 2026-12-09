@@ -23,3 +23,6 @@
   - [x] Reset catalog DB → run → 100 created with copy+media; spot-check `GET /catalogs/{id}`
 - [x] Task: Update conductor docs (product.md seed note) c16e3c6
 - [x] Task: Conductor - User Manual Verification 'Seed script create + backfill' (Protocol in workflow.md)
+
+## Phase: Review Fixes
+- [x] Task: Apply review suggestions 9a26680
