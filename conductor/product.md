@@ -42,6 +42,12 @@ field-spec applied from `gluon/specs/catalog.yaml`, then hand-extended per
   exception to full replace, so a copy edit never un-retires); unknown value
   → `400`. `GET /catalogs/{id}` returns retired entries too. `DELETE` stays a
   hard delete for dev cleanup.
+- **Operator token** (gluon ADM-16, 2026-12-09) — writes (`POST`, `PATCH`,
+  `PUT`, `DELETE`) need `Authorization: Bearer <token>`, the ADR 0024 dev
+  operator token (`operator-auth`, env `OPERATOR_TOKEN`, default
+  `dev-operator-token`; dev gate, not production auth). Missing or wrong →
+  `401 {"error": "Invalid operator token"}` before any validation; reads stay
+  open; CORS allows `Authorization`; the token is never logged.
 - **`GET /catalogs`** (US-1.1, done 2026-10-02) — browse/list endpoint.
   Optional `limit` (default 20, max 100) and `offset` (default 0) query
   params (`domain.Page`); results ordered newest-first (`created_at DESC`,
