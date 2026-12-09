@@ -17,11 +17,11 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
       def get(
           limit: Int,
           offset: Int
-      ): IO[Option[(List[CatalogResponse], Long)]] = IO.pure(None)
+      ): IO[Option[(List[CatalogSummaryResponse], Long)]] = IO.pure(None)
       def set(
           limit: Int,
           offset: Int,
-          catalogs: List[CatalogResponse],
+          catalogs: List[CatalogSummaryResponse],
           total: Long
       ): IO[Unit] = IO.unit
     }
@@ -92,6 +92,55 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
         )
         assertEquals(after.map(_.priceCents), Some(1999))
       }
+    }
+  }
+
+  test(
+    "POST /catalogs with a non-https image url returns 400, stores nothing"
+  ) {
+    post(
+      CreateCatalogRequest(
+        "Widget",
+        "A widget",
+        1999,
+        "sku-widget-1",
+        imageUrl = Some("http://example.com/a.jpg"),
+        imageAlt = Some("A widget")
+      )
+    ).map { case (status, error, total) =>
+      assertEquals(status, Status.BadRequest)
+      assertEquals(
+        error,
+        ErrorResponse("imageUrl must be an absolute https URL")
+      )
+      assertEquals(total, 0L)
+    }
+  }
+
+  test("PATCH /catalogs/{id} with alt text but no url returns 400, unchanged") {
+    for {
+      store <- CatalogStore.inMemory[IO]
+      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      created <- store.create(details("Widget", "A widget", 1999), "sku-1")
+      response <- routes.orNotFound.run(
+        Request[IO](
+          Method.PATCH,
+          uri"/catalogs" / catalogservice.domain.CatalogId.render(created.id)
+        ).withEntity(
+          UpdateCatalogRequest(
+            "Changed",
+            "A widget",
+            1999,
+            imageAlt = Some("A widget")
+          )
+        )
+      )
+      error <- response.as[ErrorResponse]
+      after <- store.get(created.id)
+    } yield {
+      assertEquals(response.status, Status.BadRequest)
+      assertEquals(error, ErrorResponse("imageAlt requires imageUrl"))
+      assertEquals(after.map(_.name), Some("Widget"))
     }
   }
 }

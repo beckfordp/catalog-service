@@ -15,12 +15,14 @@ class CatalogListCacheSuite extends CatsEffectSuite with TestContainerForAll {
   override val containerDef: RedisContainer.Def = RedisContainer.Def()
 
   private def onePage(sku: String) = List(
-    CatalogResponse(
+    CatalogSummaryResponse(
       id = "catalog-1",
       name = "Widget",
       description = "A very fine widget",
       priceCents = 1999,
       sku = sku,
+      imageUrl = Some("https://images.unsplash.com/photo-1?w=800"),
+      imageAlt = Some("A widget"),
       createdAt = java.time.Instant.parse("2026-01-01T00:00:00Z"),
       updatedAt = java.time.Instant.parse("2026-01-01T00:00:00Z")
     )

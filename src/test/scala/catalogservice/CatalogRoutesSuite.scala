@@ -34,11 +34,11 @@ class CatalogRoutesSuite extends CatsEffectSuite {
       def get(
           limit: Int,
           offset: Int
-      ): IO[Option[(List[CatalogResponse], Long)]] = IO.pure(None)
+      ): IO[Option[(List[CatalogSummaryResponse], Long)]] = IO.pure(None)
       def set(
           limit: Int,
           offset: Int,
-          catalogs: List[CatalogResponse],
+          catalogs: List[CatalogSummaryResponse],
           total: Long
       ): IO[Unit] = IO.unit
     }
@@ -582,7 +582,7 @@ class CatalogRoutesSuite extends CatsEffectSuite {
       )
       secondEntity <- second.as[CatalogResponse]
       response <- routes.orNotFound.run(Request[IO](Method.GET, uri"/catalogs"))
-      body <- response.as[List[CatalogResponse]]
+      body <- response.as[List[CatalogSummaryResponse]]
     } yield {
       assertEquals(response.status, Status.Ok)
       assertEquals(body.map(_.id), List(secondEntity.id, firstEntity.id))
@@ -617,7 +617,7 @@ class CatalogRoutesSuite extends CatsEffectSuite {
           uri"/catalogs".withQueryParam("limit", 2).withQueryParam("offset", 1)
         )
       )
-      body <- response.as[List[CatalogResponse]]
+      body <- response.as[List[CatalogSummaryResponse]]
     } yield {
       assertEquals(response.status, Status.Ok)
       assertEquals(body.map(_.name), List("Doohickey", "Gizmo"))
@@ -635,7 +635,7 @@ class CatalogRoutesSuite extends CatsEffectSuite {
       store <- CatalogStore.inMemory[IO]
       routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
       response <- routes.orNotFound.run(Request[IO](Method.GET, uri"/catalogs"))
-      body <- response.as[List[CatalogResponse]]
+      body <- response.as[List[CatalogSummaryResponse]]
     } yield {
       assertEquals(response.status, Status.Ok)
       assertEquals(body, Nil)
@@ -733,9 +733,9 @@ class CatalogRoutesSuite extends CatsEffectSuite {
         )
       )
       first <- routes.orNotFound.run(Request[IO](Method.GET, uri"/catalogs"))
-      firstBody <- first.as[List[CatalogResponse]]
+      firstBody <- first.as[List[CatalogSummaryResponse]]
       second <- routes.orNotFound.run(Request[IO](Method.GET, uri"/catalogs"))
-      secondBody <- second.as[List[CatalogResponse]]
+      secondBody <- second.as[List[CatalogSummaryResponse]]
       calls <- callCount.get
     } yield {
       assertEquals(first.status, Status.Ok)
@@ -790,5 +790,124 @@ class CatalogRoutesSuite extends CatsEffectSuite {
       )
       calls <- callCount.get
     } yield assertEquals(calls, 2)
+  }
+
+  private val imageUrl = "https://images.unsplash.com/photo-1?w=800"
+
+  private val fullCreate = CreateCatalogRequest(
+    "Widget",
+    "A very fine widget",
+    1999,
+    "sku-widget-1",
+    longDescription = Some("A long paragraph about the widget."),
+    imageUrl = Some(imageUrl),
+    imageAlt = Some("A widget")
+  )
+
+  test("POST then GET /catalogs/{id} round-trip long description and image") {
+    for {
+      store <- CatalogStore.inMemory[IO]
+      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      postResponse <- routes.orNotFound.run(
+        Request[IO](Method.POST, uri"/catalogs").withEntity(fullCreate)
+      )
+      created <- postResponse.as[CatalogResponse]
+      fetched <- routes.orNotFound
+        .run(Request[IO](Method.GET, uri"/catalogs" / created.id))
+        .flatMap(_.as[CatalogResponse])
+    } yield {
+      assertEquals(postResponse.status, Status.Created)
+      assertEquals(
+        (created.longDescription, created.imageUrl, created.imageAlt),
+        (fullCreate.longDescription, fullCreate.imageUrl, fullCreate.imageAlt)
+      )
+      assertEquals(fetched, created)
+    }
+  }
+
+  List(Method.PATCH, Method.PUT).foreach { method =>
+    test(s"$method /catalogs/{id} sets new copy and image") {
+      for {
+        store <- CatalogStore.inMemory[IO]
+        routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+        created <- routes.orNotFound
+          .run(
+            Request[IO](Method.POST, uri"/catalogs").withEntity(
+              CreateCatalogRequest("Widget", "Plain", 1999, "sku-widget-1")
+            )
+          )
+          .flatMap(_.as[CatalogResponse])
+        response <- routes.orNotFound.run(
+          Request[IO](method, uri"/catalogs" / created.id).withEntity(
+            UpdateCatalogRequest(
+              "Widget",
+              "Plain",
+              1999,
+              longDescription = Some("Now with a story."),
+              imageUrl = Some(imageUrl),
+              imageAlt = Some("A widget")
+            )
+          )
+        )
+        updated <- response.as[CatalogResponse]
+      } yield {
+        assertEquals(response.status, Status.Ok)
+        assertEquals(
+          (updated.longDescription, updated.imageUrl, updated.imageAlt),
+          (Some("Now with a story."), Some(imageUrl), Some("A widget"))
+        )
+      }
+    }
+  }
+
+  test("PATCH /catalogs/{id} omitting copy and image clears them") {
+    for {
+      store <- CatalogStore.inMemory[IO]
+      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      created <- routes.orNotFound
+        .run(Request[IO](Method.POST, uri"/catalogs").withEntity(fullCreate))
+        .flatMap(_.as[CatalogResponse])
+      updated <- routes.orNotFound
+        .run(
+          Request[IO](Method.PATCH, uri"/catalogs" / created.id).withEntity(
+            io.circe.Json.obj(
+              "name" -> io.circe.Json.fromString("Widget"),
+              "description" -> io.circe.Json.fromString("Plain"),
+              "priceCents" -> io.circe.Json.fromInt(1999)
+            )
+          )
+        )
+        .flatMap(_.as[CatalogResponse])
+    } yield assertEquals(
+      (updated.longDescription, updated.imageUrl, updated.imageAlt),
+      (None, None, None)
+    )
+  }
+
+  test("GET /catalogs items carry the image but not the long description") {
+    for {
+      store <- CatalogStore.inMemory[IO]
+      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      _ <- routes.orNotFound.run(
+        Request[IO](Method.POST, uri"/catalogs").withEntity(fullCreate)
+      )
+      body <- routes.orNotFound
+        .run(Request[IO](Method.GET, uri"/catalogs"))
+        .flatMap(_.as[io.circe.Json])
+    } yield {
+      val item = body.asArray.flatMap(_.headOption).flatMap(_.asObject)
+      assertEquals(
+        item.flatMap(_("imageUrl")).flatMap(_.asString),
+        Some(imageUrl)
+      )
+      assertEquals(
+        item.flatMap(_("imageAlt")).flatMap(_.asString),
+        Some("A widget")
+      )
+      assert(
+        item.exists(!_.contains("longDescription")),
+        s"list item must not carry longDescription, got: $item"
+      )
+    }
   }
 }

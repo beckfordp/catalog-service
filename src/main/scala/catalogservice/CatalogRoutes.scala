@@ -37,7 +37,26 @@ final case class CreateCatalogRequest(
     priceCents: Int,
     @description("Stock-keeping unit.")
     @encodedExample("watch-rolex-submariner")
-    sku: String
+    sku: String,
+    @description(
+      "Paragraph for the storefront product overlay. Optional, uncapped; omitted on update clears it."
+    )
+    @encodedExample(
+      "Launched in 1953, the Submariner set the standard for dive watches."
+    )
+    longDescription: Option[String] = None,
+    @description(
+      "Product image: absolute https URL, at most 2048 characters. Requires `imageAlt`; omitted on update clears it."
+    )
+    @encodedExample(
+      "https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800"
+    )
+    imageUrl: Option[String] = None,
+    @description(
+      "Image alt text, non-blank, at most 300 characters. Required with `imageUrl`, rejected without it."
+    )
+    @encodedExample("Rolex Submariner on a dark background")
+    imageAlt: Option[String] = None
 )
 
 object CreateCatalogRequest {
@@ -52,7 +71,26 @@ final case class UpdateCatalogRequest(
     @encodedExample("Iconic diver's watch, 41mm stainless steel case")
     description: String,
     @description("Price in cents, at least 0.") @encodedExample(950000)
-    priceCents: Int
+    priceCents: Int,
+    @description(
+      "Paragraph for the storefront product overlay. Optional, uncapped; omitted on update clears it."
+    )
+    @encodedExample(
+      "Launched in 1953, the Submariner set the standard for dive watches."
+    )
+    longDescription: Option[String] = None,
+    @description(
+      "Product image: absolute https URL, at most 2048 characters. Requires `imageAlt`; omitted on update clears it."
+    )
+    @encodedExample(
+      "https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800"
+    )
+    imageUrl: Option[String] = None,
+    @description(
+      "Image alt text, non-blank, at most 300 characters. Required with `imageUrl`, rejected without it."
+    )
+    @encodedExample("Rolex Submariner on a dark background")
+    imageAlt: Option[String] = None
 )
 
 object UpdateCatalogRequest {
@@ -66,7 +104,7 @@ final case class CatalogResponse(
     id: String,
     @description("Product name.") @encodedExample("Rolex Submariner")
     name: String,
-    @description("What the product is.")
+    @description("Short card tagline.")
     @encodedExample("Iconic diver's watch, 41mm stainless steel case")
     description: String,
     @description("Price in cents.") @encodedExample(950000)
@@ -74,6 +112,19 @@ final case class CatalogResponse(
     @description("Stock-keeping unit.")
     @encodedExample("watch-rolex-submariner")
     sku: String,
+    @description("Paragraph for the storefront product overlay, if any.")
+    @encodedExample(
+      "Launched in 1953, the Submariner set the standard for dive watches."
+    )
+    longDescription: Option[String],
+    @description("Product image URL (absolute https), if any.")
+    @encodedExample(
+      "https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800"
+    )
+    imageUrl: Option[String],
+    @description("Image alt text; present exactly when `imageUrl` is.")
+    @encodedExample("Rolex Submariner on a dark background")
+    imageAlt: Option[String],
     @description("When the entry was created (UTC).")
     @encodedExample("2026-11-01T09:30:00Z")
     createdAt: java.time.Instant,
@@ -92,6 +143,59 @@ object CatalogResponse {
       entity.description,
       entity.priceCents,
       entity.sku,
+      entity.longDescription,
+      entity.image.map(_.url),
+      entity.image.map(_.alt),
+      entity.createdAt,
+      entity.updatedAt
+    )
+}
+
+@description(
+  "A catalog entry as listed: card fields only, no `longDescription` (read it from `GET /catalogs/{id}`)."
+)
+final case class CatalogSummaryResponse(
+    @description("Catalog id (UUID).")
+    @encodedExample("3f2b8c1e-7a4d-4e9b-9c2a-1d5e6f7a8b90")
+    id: String,
+    @description("Product name.") @encodedExample("Rolex Submariner")
+    name: String,
+    @description("Short card tagline.")
+    @encodedExample("Iconic diver's watch, 41mm stainless steel case")
+    description: String,
+    @description("Price in cents.") @encodedExample(950000)
+    priceCents: Int,
+    @description("Stock-keeping unit.")
+    @encodedExample("watch-rolex-submariner")
+    sku: String,
+    @description("Product image URL (absolute https), if any.")
+    @encodedExample(
+      "https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800"
+    )
+    imageUrl: Option[String],
+    @description("Image alt text; present exactly when `imageUrl` is.")
+    @encodedExample("Rolex Submariner on a dark background")
+    imageAlt: Option[String],
+    @description("When the entry was created (UTC).")
+    @encodedExample("2026-11-01T09:30:00Z")
+    createdAt: java.time.Instant,
+    @description("When the entry last changed (UTC).")
+    @encodedExample("2026-11-01T09:45:00Z")
+    updatedAt: java.time.Instant
+)
+
+object CatalogSummaryResponse {
+  implicit val codec: Codec[CatalogSummaryResponse] = deriveCodec
+
+  def apply(entity: Catalog): CatalogSummaryResponse =
+    CatalogSummaryResponse(
+      CatalogId.render(entity.id),
+      entity.name,
+      entity.description,
+      entity.priceCents,
+      entity.sku,
+      entity.image.map(_.url),
+      entity.image.map(_.alt),
       entity.createdAt,
       entity.updatedAt
     )
@@ -140,8 +244,23 @@ object CatalogRoutes {
     exampleCreateRequest.description,
     exampleCreateRequest.priceCents,
     exampleCreateRequest.sku,
+    exampleCreateRequest.longDescription,
+    exampleCreateRequest.imageUrl,
+    exampleCreateRequest.imageAlt,
     java.time.Instant.parse("2026-11-01T09:30:00Z"),
     java.time.Instant.parse("2026-11-01T09:45:00Z")
+  )
+
+  private val exampleSummary = CatalogSummaryResponse(
+    exampleCatalog.id,
+    exampleCatalog.name,
+    exampleCatalog.description,
+    exampleCatalog.priceCents,
+    exampleCatalog.sku,
+    exampleCatalog.imageUrl,
+    exampleCatalog.imageAlt,
+    exampleCatalog.createdAt,
+    exampleCatalog.updatedAt
   )
 
   private val idPath: EndpointInput.PathCapture[CatalogId] =
@@ -284,7 +403,7 @@ object CatalogRoutes {
   private val listCatalogsEndpoint: PublicEndpoint[
     (Option[Int], Option[Int]),
     InvalidPagination.type,
-    (List[CatalogResponse], String),
+    (List[CatalogSummaryResponse], String),
     Any
   ] =
     endpoint.get
@@ -299,7 +418,7 @@ object CatalogRoutes {
           .description("Entries to skip (default 0).")
           .example(Some(0))
       )
-      .out(jsonBody[List[CatalogResponse]].example(List(exampleCatalog)))
+      .out(jsonBody[List[CatalogSummaryResponse]].example(List(exampleSummary)))
       .out(
         header[String]("X-Total-Count")
           .description("Total catalog entries, independent of limit/offset.")
@@ -328,9 +447,9 @@ object CatalogRoutes {
           req.description,
           req.priceCents,
           req.sku,
-          None,
-          None,
-          None
+          req.longDescription,
+          req.imageUrl,
+          req.imageAlt
         ) match {
           case Left(invalid) =>
             logger
@@ -404,9 +523,9 @@ object CatalogRoutes {
         req.name,
         req.description,
         req.priceCents,
-        None,
-        None,
-        None
+        req.longDescription,
+        req.imageUrl,
+        req.imageAlt
       ) match {
         case Left(invalid) =>
           logger
@@ -494,10 +613,10 @@ object CatalogRoutes {
 
     // Postgres is the source of truth; a failed cache write is logged, never
     // surfaced.
-    def fromStore(page: Page): F[(List[CatalogResponse], String)] =
+    def fromStore(page: Page): F[(List[CatalogSummaryResponse], String)] =
       for {
         (catalogs, total) <- store.list(page.limit, page.offset)
-        responses = catalogs.map(CatalogResponse(_))
+        responses = catalogs.map(CatalogSummaryResponse(_))
         _ <- cache
           .set(page.limit, page.offset, responses, total)
           .handleErrorWith(error =>
@@ -508,7 +627,7 @@ object CatalogRoutes {
         _ <- logger.info(pageContext(page, "miss"))("Request completed")
       } yield (responses, total.toString)
 
-    def serve(page: Page): F[(List[CatalogResponse], String)] =
+    def serve(page: Page): F[(List[CatalogSummaryResponse], String)] =
       cache.get(page.limit, page.offset).attempt.flatMap {
         case Right(Some((catalogs, total))) =>
           logger

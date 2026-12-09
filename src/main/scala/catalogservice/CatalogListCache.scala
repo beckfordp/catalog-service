@@ -20,7 +20,7 @@ import org.typelevel.otel4s.metrics.Meter
 import scala.concurrent.duration.FiniteDuration
 
 final case class CatalogListCacheEntry(
-    catalogs: List[CatalogResponse],
+    catalogs: List[CatalogSummaryResponse],
     total: Long
 )
 
@@ -35,11 +35,14 @@ object CatalogListCacheEntry {
   * TTL to show up in a cached page.
   */
 trait CatalogListCache[F[_]] {
-  def get(limit: Int, offset: Int): F[Option[(List[CatalogResponse], Long)]]
+  def get(
+      limit: Int,
+      offset: Int
+  ): F[Option[(List[CatalogSummaryResponse], Long)]]
   def set(
       limit: Int,
       offset: Int,
-      catalogs: List[CatalogResponse],
+      catalogs: List[CatalogSummaryResponse],
       total: Long
   ): F[Unit]
 }
@@ -56,7 +59,7 @@ object CatalogListCache {
         def get(
             limit: Int,
             offset: Int
-        ): F[Option[(List[CatalogResponse], Long)]] =
+        ): F[Option[(List[CatalogSummaryResponse], Long)]] =
           ref.get.map(
             _.get((limit, offset)).map(entry => (entry.catalogs, entry.total))
           )
@@ -64,7 +67,7 @@ object CatalogListCache {
         def set(
             limit: Int,
             offset: Int,
-            catalogs: List[CatalogResponse],
+            catalogs: List[CatalogSummaryResponse],
             total: Long
         ): F[Unit] =
           ref.update(
@@ -85,7 +88,7 @@ object CatalogListCache {
         def get(
             limit: Int,
             offset: Int
-        ): F[Option[(List[CatalogResponse], Long)]] =
+        ): F[Option[(List[CatalogSummaryResponse], Long)]] =
           cache.get(limit, offset).flatTap { cached =>
             requests.inc(
               Attribute("result", if (cached.isDefined) "hit" else "miss")
@@ -95,7 +98,7 @@ object CatalogListCache {
         def set(
             limit: Int,
             offset: Int,
-            catalogs: List[CatalogResponse],
+            catalogs: List[CatalogSummaryResponse],
             total: Long
         ): F[Unit] = cache.set(limit, offset, catalogs, total)
       }
@@ -112,7 +115,7 @@ object CatalogListCache {
       def get(
           limit: Int,
           offset: Int
-      ): F[Option[(List[CatalogResponse], Long)]] =
+      ): F[Option[(List[CatalogSummaryResponse], Long)]] =
         commands
           .get(keyFor(limit, offset))
           .map(
@@ -123,7 +126,7 @@ object CatalogListCache {
       def set(
           limit: Int,
           offset: Int,
-          catalogs: List[CatalogResponse],
+          catalogs: List[CatalogSummaryResponse],
           total: Long
       ): F[Unit] =
         commands.setEx(

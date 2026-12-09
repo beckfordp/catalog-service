@@ -24,12 +24,12 @@ class CatalogListCacheFallbackSuite extends CatsEffectSuite {
       def get(
           limit: Int,
           offset: Int
-      ): IO[Option[(List[CatalogResponse], Long)]] =
+      ): IO[Option[(List[CatalogSummaryResponse], Long)]] =
         if (failGet) IO.raiseError(boom) else IO.pure(None)
       def set(
           limit: Int,
           offset: Int,
-          catalogs: List[CatalogResponse],
+          catalogs: List[CatalogSummaryResponse],
           total: Long
       ): IO[Unit] = if (failSet) IO.raiseError(boom) else IO.unit
     }
@@ -41,7 +41,7 @@ class CatalogListCacheFallbackSuite extends CatsEffectSuite {
       logger = StructuredTestingLogger.impl[IO]()
       routes = CatalogRoutes.routes[IO](store, logger, c)
       response <- routes.orNotFound.run(Request[IO](Method.GET, uri"/catalogs"))
-      body <- response.as[List[CatalogResponse]]
+      body <- response.as[List[CatalogSummaryResponse]]
       logged <- logger.logged
     } yield (response, body, logged.collect { case w: WARN => w })
 
