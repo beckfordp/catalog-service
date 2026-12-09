@@ -1,0 +1,1 @@
+Phase 4 verification (docs and contract deltas). Automated: sbt scalafmtCheckAll test -> 143/143. Live: scripts/verify-rest-docs.sh (served OpenAPI incl. POST 409) -> all passed. Docs reviewed: product.md, tech-stack.md, README quickstart, contract-deltas.md. Prompting off.
