@@ -9,6 +9,7 @@ import catalogservice.domain.{
   Catalog,
   CatalogDetails,
   CatalogStatus,
+  CatalogStatusFilter,
   CatalogId,
   Image,
   SkuAlreadyExists
@@ -18,6 +19,7 @@ import org.typelevel.otel4s.Attribute
 import org.typelevel.otel4s.metrics.Meter
 import purerest.metrics.{LatencyBuckets, PoolMetrics}
 import skunk.{Session, SqlState}
+import skunk.data.Arr
 import skunk.codec.all._
 import skunk.implicits._
 
@@ -26,7 +28,8 @@ import java.util.UUID
 import scala.concurrent.duration.SECONDS
 
 /** Persistence for catalog entries. Writes take already-parsed
-  * `CatalogDetails`; `update` is a full replace of the mutable fields.
+  * `CatalogDetails`; `update` is a full replace of the mutable fields, except
+  * `status`, which is left unchanged when not given (gluon ADM-15).
   */
 trait CatalogStore[F[_]] {
 
@@ -36,9 +39,19 @@ trait CatalogStore[F[_]] {
       sku: String
   ): F[Either[SkuAlreadyExists, Catalog]]
   def get(id: CatalogId): F[Option[Catalog]]
-  def update(id: CatalogId, details: CatalogDetails): F[Option[Catalog]]
+  def update(
+      id: CatalogId,
+      details: CatalogDetails,
+      status: Option[CatalogStatus]
+  ): F[Option[Catalog]]
   def delete(id: CatalogId): F[Boolean]
-  def list(limit: Int, offset: Int): F[(List[Catalog], Long)]
+
+  /** A newest-first page of the entries `filter` admits, and their total. */
+  def list(
+      filter: CatalogStatusFilter,
+      limit: Int,
+      offset: Int
+  ): F[(List[Catalog], Long)]
   def ping: F[Boolean]
 }
 
@@ -77,7 +90,8 @@ object CatalogStore {
 
         def update(
             id: CatalogId,
-            details: CatalogDetails
+            details: CatalogDetails,
+            status: Option[CatalogStatus]
         ): F[Option[Catalog]] =
           for {
             now <- Clock[F].realTimeInstant
@@ -92,6 +106,7 @@ object CatalogStore {
                       priceCents = details.priceCents,
                       longDescription = details.longDescription,
                       image = details.image,
+                      status = status.getOrElse(existing.status),
                       updatedAt = now
                     )
                   (entities + (id -> next), Some(next))
@@ -105,12 +120,17 @@ object CatalogStore {
             else (entities, false)
           }
 
-        def list(limit: Int, offset: Int): F[(List[Catalog], Long)] =
+        def list(
+            filter: CatalogStatusFilter,
+            limit: Int,
+            offset: Int
+        ): F[(List[Catalog], Long)] =
           ref.get.map { entities =>
             // Mirrors the SQL `ORDER BY created_at DESC, id DESC`: the id
             // tiebreak (Postgres compares uuids bytewise = lowercase-hex
             // string order) keeps pages stable when timestamps tie.
             val sorted = entities.values.toList
+              .filter(c => statuses(filter).contains(c.status))
               .sortBy(c => (c.createdAt, CatalogId.render(c.id)))(using
                 Ordering[(java.time.Instant, String)].reverse
               )
@@ -120,6 +140,16 @@ object CatalogStore {
         def ping: F[Boolean] = Concurrent[F].pure(true)
       }
     }
+
+  /** The statuses `filter` admits. */
+  private def statuses(filter: CatalogStatusFilter): List[CatalogStatus] =
+    filter match {
+      case CatalogStatusFilter.Only(status) => List(status)
+      case CatalogStatusFilter.All          => CatalogStatus.values.toList
+    }
+
+  private def statusArr(filter: CatalogStatusFilter): Arr[String] =
+    Arr(statuses(filter).map(_.wire)*)
 
   /** Unique index enforcing one entry per SKU (migration V3). */
   private val skuUniqueIndex = "catalog_sku_key"
@@ -211,6 +241,7 @@ object CatalogStore {
         Option[String],
         Option[String],
         Option[String],
+        Option[CatalogStatus],
         UUID
     ),
     Row
@@ -219,7 +250,8 @@ object CatalogStore {
       UPDATE "catalog"
       SET name = $text, description = $text, price_cents = $int4,
           long_description = ${text.opt}, image_url = ${text.opt},
-          image_alt = ${text.opt}, updated_at = now()
+          image_alt = ${text.opt},
+          status = COALESCE(${catalogStatus.opt}, status), updated_at = now()
       WHERE id = $uuid
       RETURNING $columns
     """.query(row)
@@ -239,10 +271,12 @@ object CatalogStore {
   // row. count(*) OVER() rides along with each row so the page and its total are
   // read from one consistent query result, not two separate round trips that
   // could otherwise observe different data if a write lands in between.
-  private val selectCatalogPage: skunk.Query[(Int, Int), (Row, Long)] =
+  private val selectCatalogPage
+      : skunk.Query[(Arr[String], Int, Int), (Row, Long)] =
     sql"""
       SELECT $columns, count(*) OVER() AS total_count
       FROM "catalog"
+      WHERE status = ANY(${_text})
       ORDER BY created_at DESC, id DESC
       LIMIT $int4 OFFSET $int4
     """.query(row ~ int8)
@@ -250,8 +284,9 @@ object CatalogStore {
   // Fallback for when selectCatalogPage returns zero rows (empty table, or
   // offset past the end) -- count(*) OVER() has no row to ride along with in
   // that case, so the total still needs a direct query.
-  private val countCatalog: skunk.Query[skunk.Void, Long] =
-    sql"""SELECT count(*) FROM "catalog"""".query(int8)
+  private val countCatalog: skunk.Query[Arr[String], Long] =
+    sql"""SELECT count(*) FROM "catalog" WHERE status = ANY(${_text})"""
+      .query(int8)
 
   def postgres[F[_]: Async: Console: Network](
       config: PostgresConfig,
@@ -345,7 +380,8 @@ object CatalogStore {
 
               def update(
                   id: CatalogId,
-                  details: CatalogDetails
+                  details: CatalogDetails,
+                  status: Option[CatalogStatus]
               ): F[Option[Catalog]] =
                 timed("update") {
                   pool.use { session =>
@@ -360,6 +396,7 @@ object CatalogStore {
                             details.longDescription,
                             details.image.map(_.url),
                             details.image.map(_.alt),
+                            status,
                             CatalogId.uuid(id)
                           )
                         )
@@ -377,19 +414,33 @@ object CatalogStore {
                   }
                 }
 
-              def list(limit: Int, offset: Int): F[(List[Catalog], Long)] =
+              def list(
+                  filter: CatalogStatusFilter,
+                  limit: Int,
+                  offset: Int
+              ): F[(List[Catalog], Long)] =
                 for {
                   rows <- timed("list") {
                     pool.use { session =>
                       session
                         .prepare(selectCatalogPage)
-                        .flatMap(_.stream((limit, offset), 1024).compile.toList)
+                        .flatMap(
+                          _.stream(
+                            (statusArr(filter), limit, offset),
+                            1024
+                          ).compile.toList
+                        )
                     }
                   }
                   total <- rows.headOption match {
                     case Some((_, totalCount)) => Sync[F].pure(totalCount)
                     case None                  =>
-                      timed("count") { pool.use(_.unique(countCatalog)) }
+                      timed("count") {
+                        pool.use(
+                          _.prepare(countCatalog)
+                            .flatMap(_.unique(statusArr(filter)))
+                        )
+                      }
                   }
                 } yield rows.map { case (r, _) => toCatalog(r) } -> total
 

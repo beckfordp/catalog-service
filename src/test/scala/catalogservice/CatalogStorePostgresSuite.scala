@@ -7,7 +7,7 @@ import cats.effect.IO
 import cats.syntax.all._
 import com.dimafeng.testcontainers.PostgreSQLContainer
 import com.dimafeng.testcontainers.munit.TestContainerForAll
-import catalogservice.domain.CatalogId
+import catalogservice.domain.{CatalogId, CatalogStatus, CatalogStatusFilter}
 import munit.CatsEffectSuite
 import org.testcontainers.utility.DockerImageName
 import org.typelevel.otel4s.metrics.Meter
@@ -145,7 +145,8 @@ class CatalogStorePostgresSuite
               .assumeCreated
             updated <- store.update(
               created.id,
-              details("Widget", "A very fine widget", 1999)
+              details("Widget", "A very fine widget", 1999),
+              None
             )
           } yield {
             assertEquals(updated.map(_.id), Some(created.id))
@@ -167,7 +168,8 @@ class CatalogStorePostgresSuite
           store
             .update(
               CatalogId.fromUuid(java.util.UUID.randomUUID()),
-              details("Widget", "A very fine widget", 1999)
+              details("Widget", "A very fine widget", 1999),
+              None
             )
             .map(assertEquals(_, None))
         }
@@ -354,7 +356,8 @@ class CatalogStorePostgresSuite
             read1 <- store.get(created.id)
             updated <- store.update(
               created.id,
-              details("Widget", "A very fine widget", 1999)
+              details("Widget", "A very fine widget", 1999),
+              None
             )
             read2 <- store.get(created.id)
             deleted <- store.delete(created.id)
@@ -380,7 +383,9 @@ class CatalogStorePostgresSuite
       Migrations.run[IO](config) *> truncateCatalogTable(config) *> CatalogStore
         .postgres[IO](config, Meter.noop[IO])
         .use { store =>
-          store.list(20, 0).map(assertEquals(_, (Nil, 0L)))
+          store
+            .list(CatalogStatusFilter.All, 20, 0)
+            .map(assertEquals(_, (Nil, 0L)))
         }
     }
   }
@@ -430,7 +435,7 @@ class CatalogStorePostgresSuite
                 uniqueSku("sku-gizmo-1")
               )
               .assumeCreated
-            result <- store.list(20, 0)
+            result <- store.list(CatalogStatusFilter.All, 20, 0)
           } yield assertEquals(
             result._1.map(_.id),
             List(third.id, second.id, first.id)
@@ -480,7 +485,7 @@ class CatalogStorePostgresSuite
                 uniqueSku("sku-thingamajig-1")
               )
               .assumeCreated
-            result <- store.list(2, 1)
+            result <- store.list(CatalogStatusFilter.All, 2, 1)
           } yield assertEquals(result._1.map(_.id), List(fourth.id, third.id))
         }
     }
@@ -523,7 +528,7 @@ class CatalogStorePostgresSuite
                 uniqueSku("sku-thingamajig-1")
               )
               .assumeCreated
-            result <- store.list(2, 0)
+            result <- store.list(CatalogStatusFilter.All, 2, 0)
           } yield {
             assertEquals(result._1.size, 2)
             assertEquals(result._2, 5L)
@@ -549,7 +554,9 @@ class CatalogStorePostgresSuite
               )
             _ <- tieCreatedAt(config)
             pages <- (0 until 5).toList
-              .traverse(offset => store.list(1, offset))
+              .traverse(offset =>
+                store.list(CatalogStatusFilter.All, 1, offset)
+              )
           } yield assertEquals(
             pages.flatMap(_._1).map(c => CatalogId.render(c.id)),
             created.map(c => CatalogId.render(c.id)).sorted.reverse
@@ -616,7 +623,8 @@ class CatalogStorePostgresSuite
               .assumeCreated
             updated <- store.update(
               created.id,
-              details("Widget", "Plain", 1999)
+              details("Widget", "Plain", 1999),
+              None
             )
             found <- store.get(created.id)
           } yield {
@@ -647,7 +655,7 @@ class CatalogStorePostgresSuite
                   uniqueSku("sku-list-1")
                 )
                 .assumeCreated
-              page <- store.list(20, 0)
+              page <- store.list(CatalogStatusFilter.All, 20, 0)
             } yield assertEquals(
               page._1.map(c => (c.longDescription, c.image)),
               List(
@@ -676,6 +684,114 @@ class CatalogStorePostgresSuite
             Left(catalogservice.domain.SkuAlreadyExists(sku))
           )
         }
+    }
+  }
+
+  // gluon ADM-15: status
+
+  test("create makes an active entry") {
+    withContainers { postgres =>
+      val config = configFor(postgres)
+      Migrations.run[IO](config) *> CatalogStore
+        .postgres[IO](config, Meter.noop[IO])
+        .use { store =>
+          store
+            .create(details("Widget", "", 1999), uniqueSku("sku-st"))
+            .assumeCreated
+            .map(c => assertEquals(c.status, CatalogStatus.Active))
+        }
+    }
+  }
+
+  test("update sets a given status and keeps it when none is given") {
+    withContainers { postgres =>
+      val config = configFor(postgres)
+      Migrations.run[IO](config) *> CatalogStore
+        .postgres[IO](config, Meter.noop[IO])
+        .use { store =>
+          for {
+            created <- store
+              .create(details("Widget", "", 1999), uniqueSku("sku-st"))
+              .assumeCreated
+            retired <- store.update(
+              created.id,
+              details("Widget", "", 1999),
+              Some(CatalogStatus.Retired)
+            )
+            edited <- store.update(
+              created.id,
+              details("Widget 2", "", 1999),
+              None
+            )
+            found <- store.get(created.id)
+            restored <- store.update(
+              created.id,
+              details("Widget 2", "", 1999),
+              Some(CatalogStatus.Active)
+            )
+          } yield {
+            assertEquals(retired.map(_.status), Some(CatalogStatus.Retired))
+            assertEquals(
+              edited.map(c => (c.name, c.status)),
+              Some(("Widget 2", CatalogStatus.Retired))
+            )
+            assertEquals(found.map(_.status), Some(CatalogStatus.Retired))
+            assertEquals(restored.map(_.status), Some(CatalogStatus.Active))
+          }
+        }
+    }
+  }
+
+  test("list filters by status, newest-first, with per-filter totals") {
+    withContainers { postgres =>
+      val config = configFor(postgres)
+      Migrations.run[IO](config) *> truncateCatalogTable(config) *>
+        CatalogStore
+          .postgres[IO](config, Meter.noop[IO])
+          .use { store =>
+            for {
+              _ <- store.create(details("A", "", 1), "sku-a").assumeCreated
+              _ <- IO.sleep(2.millis)
+              b <- store.create(details("B", "", 1), "sku-b").assumeCreated
+              _ <- IO.sleep(2.millis)
+              _ <- store.create(details("C", "", 1), "sku-c").assumeCreated
+              _ <- store.update(
+                b.id,
+                details("B", "", 1),
+                Some(CatalogStatus.Retired)
+              )
+              active <- store.list(
+                CatalogStatusFilter.Only(CatalogStatus.Active),
+                20,
+                0
+              )
+              retired <- store.list(
+                CatalogStatusFilter.Only(CatalogStatus.Retired),
+                20,
+                0
+              )
+              all <- store.list(CatalogStatusFilter.All, 20, 0)
+              pastEnd <- store.list(
+                CatalogStatusFilter.Only(CatalogStatus.Retired),
+                20,
+                5
+              )
+            } yield {
+              assertEquals(
+                active._1.map(_.sku) -> active._2,
+                List("sku-c", "sku-a") -> 2L
+              )
+              assertEquals(
+                retired._1.map(_.sku) -> retired._2,
+                List("sku-b") -> 1L
+              )
+              assertEquals(
+                all._1.map(_.sku) -> all._2,
+                List("sku-c", "sku-b", "sku-a") -> 3L
+              )
+              assertEquals(pastEnd, (Nil, 1L))
+            }
+          }
     }
   }
 }

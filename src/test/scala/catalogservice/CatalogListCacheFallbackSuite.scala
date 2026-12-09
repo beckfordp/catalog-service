@@ -2,6 +2,8 @@
 
 package catalogservice
 
+import catalogservice.domain.{CatalogStatus, CatalogStatusFilter}
+
 import catalogservice.CatalogFixtures.{assumeCreated, details}
 import cats.effect.IO
 import munit.CatsEffectSuite
@@ -92,7 +94,7 @@ class CatalogListCacheFallbackSuite extends CatsEffectSuite {
         )
       )
       logged <- logger.logged
-      (_, total) <- store.list(100, 0)
+      (_, total) <- store.list(CatalogStatusFilter.All, 100, 0)
     } yield {
       assertEquals(response.status, Status.Created)
       assertEquals(total, 1L)

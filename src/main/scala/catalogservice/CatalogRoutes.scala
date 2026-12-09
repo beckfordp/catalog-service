@@ -7,6 +7,7 @@ import cats.effect.Async
 import cats.syntax.all._
 import io.circe.Codec
 import catalogservice.domain.{
+  CatalogStatusFilter,
   Catalog,
   CatalogId,
   CatalogNotFound,
@@ -587,7 +588,7 @@ object CatalogRoutes {
             .as(Left(invalid))
         case Right(details) =>
           store
-            .update(id, details)
+            .update(id, details, None)
             .flatMap {
               case Some(entity) =>
                 invalidateList(cache, logger) *>
@@ -676,7 +677,11 @@ object CatalogRoutes {
         generation: Option[Long]
     ): F[(List[CatalogSummaryResponse], String)] =
       for {
-        (catalogs, total) <- store.list(page.limit, page.offset)
+        (catalogs, total) <- store.list(
+          CatalogStatusFilter.All,
+          page.limit,
+          page.offset
+        )
         responses = catalogs.map(CatalogSummaryResponse(_))
         _ <- generation.traverse_(g =>
           cache

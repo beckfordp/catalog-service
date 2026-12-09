@@ -2,6 +2,8 @@
 
 package catalogservice
 
+import catalogservice.domain.{CatalogStatus, CatalogStatusFilter}
+
 import catalogservice.CatalogFixtures.details
 import cats.effect.IO
 import cats.syntax.all._
@@ -39,10 +41,18 @@ class CatalogRoutesSuite extends CatsEffectSuite {
       ): IO[Either[SkuAlreadyExists, Catalog]] =
         IO.raiseError(error)
       def get(id: CatalogId): IO[Option[Catalog]] = IO.pure(None)
-      def update(id: CatalogId, d: CatalogDetails): IO[Option[Catalog]] =
+      def update(
+          id: CatalogId,
+          d: CatalogDetails,
+          status: Option[CatalogStatus]
+      ): IO[Option[Catalog]] =
         IO.raiseError(error)
       def delete(id: CatalogId): IO[Boolean] = IO.raiseError(error)
-      def list(limit: Int, offset: Int): IO[(List[Catalog], Long)] =
+      def list(
+          filter: CatalogStatusFilter,
+          limit: Int,
+          offset: Int
+      ): IO[(List[Catalog], Long)] =
         IO.raiseError(error)
       def ping: IO[Boolean] = IO.raiseError(error)
     }
@@ -735,11 +745,19 @@ class CatalogRoutesSuite extends CatsEffectSuite {
         ): IO[Either[SkuAlreadyExists, Catalog]] =
           baseStore.create(d, sku)
         def get(id: CatalogId): IO[Option[Catalog]] = baseStore.get(id)
-        def update(id: CatalogId, d: CatalogDetails): IO[Option[Catalog]] =
-          baseStore.update(id, d)
+        def update(
+            id: CatalogId,
+            d: CatalogDetails,
+            status: Option[CatalogStatus]
+        ): IO[Option[Catalog]] =
+          baseStore.update(id, d, status)
         def delete(id: CatalogId): IO[Boolean] = baseStore.delete(id)
-        def list(limit: Int, offset: Int): IO[(List[Catalog], Long)] =
-          callCount.update(_ + 1) *> baseStore.list(limit, offset)
+        def list(
+            filter: CatalogStatusFilter,
+            limit: Int,
+            offset: Int
+        ): IO[(List[Catalog], Long)] =
+          callCount.update(_ + 1) *> baseStore.list(filter, limit, offset)
         def ping: IO[Boolean] = baseStore.ping
       }
       cache <- CatalogListCache.inMemory[IO]
@@ -782,11 +800,19 @@ class CatalogRoutesSuite extends CatsEffectSuite {
         ): IO[Either[SkuAlreadyExists, Catalog]] =
           baseStore.create(d, sku)
         def get(id: CatalogId): IO[Option[Catalog]] = baseStore.get(id)
-        def update(id: CatalogId, d: CatalogDetails): IO[Option[Catalog]] =
-          baseStore.update(id, d)
+        def update(
+            id: CatalogId,
+            d: CatalogDetails,
+            status: Option[CatalogStatus]
+        ): IO[Option[Catalog]] =
+          baseStore.update(id, d, status)
         def delete(id: CatalogId): IO[Boolean] = baseStore.delete(id)
-        def list(limit: Int, offset: Int): IO[(List[Catalog], Long)] =
-          callCount.update(_ + 1) *> baseStore.list(limit, offset)
+        def list(
+            filter: CatalogStatusFilter,
+            limit: Int,
+            offset: Int
+        ): IO[(List[Catalog], Long)] =
+          callCount.update(_ + 1) *> baseStore.list(filter, limit, offset)
         def ping: IO[Boolean] = baseStore.ping
       }
       cache <- CatalogListCache.inMemory[IO]

@@ -2,6 +2,8 @@
 
 package catalogservice
 
+import catalogservice.domain.{CatalogStatus, CatalogStatusFilter}
+
 import cats.effect.IO
 import catalogservice.domain.{
   Catalog,
@@ -23,10 +25,18 @@ class HealthRoutesSuite extends CatsEffectSuite {
       ): IO[Either[SkuAlreadyExists, Catalog]] =
         IO.raiseError(new NotImplementedError())
       def get(id: CatalogId): IO[Option[Catalog]] = IO.pure(None)
-      def update(id: CatalogId, d: CatalogDetails): IO[Option[Catalog]] =
+      def update(
+          id: CatalogId,
+          d: CatalogDetails,
+          status: Option[CatalogStatus]
+      ): IO[Option[Catalog]] =
         IO.pure(None)
       def delete(id: CatalogId): IO[Boolean] = IO.pure(false)
-      def list(limit: Int, offset: Int): IO[(List[Catalog], Long)] =
+      def list(
+          filter: CatalogStatusFilter,
+          limit: Int,
+          offset: Int
+      ): IO[(List[Catalog], Long)] =
         IO.pure((Nil, 0L))
       def ping: IO[Boolean] = IO.pure(true)
     }
@@ -39,10 +49,18 @@ class HealthRoutesSuite extends CatsEffectSuite {
       ): IO[Either[SkuAlreadyExists, Catalog]] =
         IO.raiseError(new NotImplementedError())
       def get(id: CatalogId): IO[Option[Catalog]] = IO.pure(None)
-      def update(id: CatalogId, d: CatalogDetails): IO[Option[Catalog]] =
+      def update(
+          id: CatalogId,
+          d: CatalogDetails,
+          status: Option[CatalogStatus]
+      ): IO[Option[Catalog]] =
         IO.pure(None)
       def delete(id: CatalogId): IO[Boolean] = IO.pure(false)
-      def list(limit: Int, offset: Int): IO[(List[Catalog], Long)] =
+      def list(
+          filter: CatalogStatusFilter,
+          limit: Int,
+          offset: Int
+      ): IO[(List[Catalog], Long)] =
         IO.pure((Nil, 0L))
       def ping: IO[Boolean] = IO.pure(false)
     }

@@ -2,6 +2,8 @@
 
 package catalogservice
 
+import catalogservice.domain.{CatalogStatus, CatalogStatusFilter}
+
 import catalogservice.CatalogFixtures.{assumeCreated, details}
 import cats.effect.IO
 import munit.CatsEffectSuite
@@ -21,7 +23,7 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
         Request[IO](Method.POST, uri"/catalogs").withEntity(body)
       )
       error <- response.as[ErrorResponse]
-      (_, total) <- store.list(100, 0)
+      (_, total) <- store.list(CatalogStatusFilter.All, 100, 0)
     } yield (response.status, error, total)
 
   test("POST /catalogs with a negative price returns 400 and stores nothing") {
@@ -149,7 +151,7 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
         )
       )
       error <- response.as[ErrorResponse]
-      (_, total) <- store.list(100, 0)
+      (_, total) <- store.list(CatalogStatusFilter.All, 100, 0)
     } yield {
       assertEquals(response.status, Status.Conflict)
       assertEquals(
