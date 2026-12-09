@@ -7,6 +7,7 @@ set -euo pipefail
 # sbt run instance on fresh Postgres + Redis:
 #   Phase 1 - longDescription/imageUrl/imageAlt round-trip, list summary shape,
 #             full-replace clearing, image validation 400s, docs schema.
+#   Phase 2 - duplicate SKU -> 409, nothing stored; docs list 409.
 #
 # Requires: sbt, Docker, curl, python3, GITHUB_TOKEN/GITHUB_ACTOR set
 # (purerestlib resolution).
@@ -125,6 +126,22 @@ ok "POST imageAlt without imageUrl -> 400"
 r="$(req GET /docs/docs.yaml)"
 grep -q "CatalogSummaryResponse" <<<"$(body_of "$r")" || fail "docs lack CatalogSummaryResponse"
 ok "docs expose CatalogSummaryResponse"
+
+echo
+echo "4. Phase 2 - unique SKU"
+before="$(req GET /catalogs | sed '$d' | json 'len(d)')"
+r="$(req POST /catalogs "$FULL")"
+[ "$(status_of "$r")" = "409" ] && [ "$(body_of "$r" | json 'd["error"]')" = "sku already exists: verify-sub-1" ] \
+  || fail "duplicate sku: $(status_of "$r") $(body_of "$r")"
+ok "POST duplicate sku -> 409"
+after="$(req GET /catalogs | sed '$d' | json 'len(d)')"
+# Redis may serve the pre-write page until its TTL (no write invalidation
+# before Phase 3), so compare against Postgres-truthful X-Total-Count instead.
+total="$(curl -s -D - -o /dev/null "$BASE/catalogs?limit=100&offset=1" | tr -d '\r' | awk -F': ' 'tolower($1)=="x-total-count"{print $2}')"
+[ "$total" = "1" ] || fail "duplicate stored: X-Total-Count=$total (before=$before after=$after)"
+ok "duplicate not stored (X-Total-Count=1)"
+grep -q "'409'" <<<"$(req GET /docs/docs.yaml | sed '$d')" || fail "docs lack 409"
+ok "docs list 409"
 
 echo
 echo "All checks passed."
