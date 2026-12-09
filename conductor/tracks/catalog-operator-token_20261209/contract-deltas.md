@@ -15,6 +15,8 @@ is the reference.
   compare). Missing, other scheme, empty or wrong → `401
   {"error": "Invalid operator token"}`, checked **before** body validation and
   lookup (401, then 400/404/409). No state change, no cache invalidation.
+  Exception: tapir decode failures (malformed JSON body, malformed UUID
+  path) still return 400 before the token is checked; they change nothing.
 - Reads (`GET /catalogs`, `GET /catalogs/{id}`, docs, health) unchanged, open.
 - Docs: each write documents the `Authorization` header and a 401 variant
   ("The operator token is absent, malformed or does not match.") and its
