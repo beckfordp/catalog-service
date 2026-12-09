@@ -18,12 +18,19 @@ final case class RedisConfig(
     listTtlSeconds: Int
 ) derives ConfigReader
 
+/** Dev-only operator token for catalogue writes (ADR 0024, gluon ADM-16). */
+final case class OperatorAuthConfig(
+    token: Option[String],
+    operatorId: String
+) derives ConfigReader
+
 final case class CatalogServiceConfig(
     port: Int,
     metricsPort: Int,
     serviceName: String,
     postgres: PostgresConfig,
-    redis: RedisConfig
+    redis: RedisConfig,
+    operatorAuth: OperatorAuthConfig
 ) derives ConfigReader
 
 object CatalogServiceConfig {

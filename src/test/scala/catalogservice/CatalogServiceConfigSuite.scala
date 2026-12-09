@@ -24,6 +24,10 @@ class CatalogServiceConfigSuite extends CatsEffectSuite {
       |  uri = "redis://localhost:6379"
       |  list-ttl-seconds = 60
       |}
+      |operator-auth {
+      |  token = "dev-operator-token"
+      |  operator-id = "dev-operator"
+      |}
       |""".stripMargin
 
   test("loads a fully-specified config") {
@@ -46,7 +50,9 @@ class CatalogServiceConfigSuite extends CatsEffectSuite {
           redis = RedisConfig(
             uri = "redis://localhost:6379",
             listTtlSeconds = 60
-          )
+          ),
+          operatorAuth =
+            OperatorAuthConfig(Some("dev-operator-token"), "dev-operator")
         )
       )
     )
@@ -95,6 +101,10 @@ class CatalogServiceConfigSuite extends CatsEffectSuite {
       assertEquals(
         config.redis,
         RedisConfig(uri = "redis://localhost:6379", listTtlSeconds = 60)
+      )
+      assertEquals(
+        config.operatorAuth,
+        OperatorAuthConfig(Some("dev-operator-token"), "dev-operator")
       )
     }
   }
