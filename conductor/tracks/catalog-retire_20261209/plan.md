@@ -1,6 +1,6 @@
 # Plan: catalog-retire_20261209
 
-## Phase 1: Status in domain and store
+## Phase 1: Status in domain and store [checkpoint: 0c675ad]
 - [x] Task: Migration V4 + domain cfb3b00
   - [x] Red: MigrationsSuite (column, default, check, index); CatalogStatus codec/parse tests
   - [x] Green: `V4__catalog_status.sql`; `domain.CatalogStatus`; `Catalog.status`
