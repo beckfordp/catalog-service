@@ -8,6 +8,6 @@
 - [x] Task: Conductor - User Manual Verification 'Gate writes' (Protocol in workflow.md)
 
 ## Phase 2: Callers and live check
-- [~] Task: seed + verify scripts send the token; `verify-catalog-operator-token.sh`; run them all live
-- [ ] Task: contract-deltas.md, product.md
+- [x] Task: seed + verify scripts send the token; `verify-catalog-operator-token.sh`; run them all live fa5ceb4
+- [~] Task: contract-deltas.md, product.md
 - [ ] Task: Conductor - User Manual Verification 'Callers and live check' (Protocol in workflow.md)
