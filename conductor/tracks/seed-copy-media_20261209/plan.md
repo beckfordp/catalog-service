@@ -21,5 +21,5 @@
   - [x] Pre-ADM-12 rows → run → 100 backfilled; rerun → 0 created / 0 backfilled
   - [x] Operator-edited row (custom longDescription) untouched by rerun
   - [x] Reset catalog DB → run → 100 created with copy+media; spot-check `GET /catalogs/{id}`
-- [~] Task: Update conductor docs (product.md seed note)
-- [ ] Task: Conductor - User Manual Verification 'Seed script create + backfill' (Protocol in workflow.md)
+- [x] Task: Update conductor docs (product.md seed note) c16e3c6
+- [x] Task: Conductor - User Manual Verification 'Seed script create + backfill' (Protocol in workflow.md)
