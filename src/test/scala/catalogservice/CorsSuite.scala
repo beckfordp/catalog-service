@@ -71,4 +71,23 @@ class CorsSuite extends CatsEffectSuite {
       None
     )
   }
+
+  test("a preflight for PATCH with Authorization allows the header (ADM-16)") {
+    val request = Request[IO](Method.OPTIONS, uri"/catalogs")
+      .putHeaders(
+        Header.Raw(ci"Origin", "http://example.com"),
+        Header.Raw(ci"Access-Control-Request-Method", "PATCH"),
+        Header.Raw(
+          ci"Access-Control-Request-Headers",
+          "authorization, content-type"
+        )
+      )
+    for {
+      response <- corsRoutes.orNotFound.run(request)
+      allowHeaders = response.headers.get(ci"Access-Control-Allow-Headers")
+    } yield assert(
+      allowHeaders.exists(_.head.value.toLowerCase.contains("authorization")),
+      s"expected Access-Control-Allow-Headers to include Authorization, got: $allowHeaders"
+    )
+  }
 }

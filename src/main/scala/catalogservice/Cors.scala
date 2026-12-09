@@ -14,6 +14,8 @@ import org.typelevel.ci._
   * pagination total) is explicitly exposed — without it, browsers hide any
   * non-CORS-safelisted response header from JS by default even though the
   * header itself is sent and visible to non-browser clients like curl.
+  * `Authorization` is allowed so gshop can send the operator token on writes
+  * (gluon ADM-16).
   */
 object Cors {
 
@@ -22,7 +24,7 @@ object Cors {
       .withAllowMethodsIn(
         Set(Method.GET, Method.POST, Method.PATCH, Method.PUT, Method.DELETE)
       )
-      .withAllowHeadersIn(Set(ci"Content-Type"))
+      .withAllowHeadersIn(Set(ci"Content-Type", ci"Authorization"))
       .withExposeHeadersIn(Set(ci"X-Total-Count"))
       .withAllowCredentials(false)
       .apply(routes)
