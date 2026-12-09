@@ -38,4 +38,21 @@ object CatalogFixtures {
           IO.pure
         )
       )
+
+  /** Always a miss, never caches, ignores invalidation - for tests not
+    * exercising cache-aside behaviour.
+    */
+  val noOpListCache: CatalogListCache[IO] =
+    new CatalogListCache[IO] {
+      def get(limit: Int, offset: Int): IO[CachedPage] =
+        IO.pure(CachedPage.Miss(0L))
+      def set(
+          generation: Long,
+          limit: Int,
+          offset: Int,
+          catalogs: List[CatalogSummaryResponse],
+          total: Long
+      ): IO[Unit] = IO.unit
+      def invalidate: IO[Unit] = IO.unit
+    }
 }

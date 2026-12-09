@@ -16,13 +16,16 @@ class CatalogListCacheMeteredSuite extends CatsEffectSuite {
         underlying <- CatalogListCache.inMemory[IO]
         cache <- CatalogListCache.metered[IO](underlying, tm.meter)
         miss <- cache.get(10, 0)
-        _ <- cache.set(10, 0, Nil, 0L)
+        generation = miss match {
+          case CachedPage.Miss(g) => g
+          case other              => fail(s"expected a miss, got $other")
+        }
+        _ <- cache.set(generation, 10, 0, Nil, 0L)
         hit <- cache.get(10, 0)
         _ <- cache.get(10, 0)
         metrics <- tm.collectMetrics
       } yield {
-        assertEquals(miss, None)
-        assertEquals(hit, Some((Nil, 0L)))
+        assertEquals(hit, CachedPage.Hit(Nil, 0L))
         val points = metrics
           .find(_.getName == "catalog.cache.requests")
           .get

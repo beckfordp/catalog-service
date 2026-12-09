@@ -31,23 +31,6 @@ class CatalogRoutesSuite extends CatsEffectSuite {
 
   private val unknownCatalogId = java.util.UUID.randomUUID().toString
 
-  /** Used by every test that isn't specifically exercising cache-aside behavior -
-    * always a miss, never actually caches anything.
-    */
-  private val noOpListCache: CatalogListCache[IO] =
-    new CatalogListCache[IO] {
-      def get(
-          limit: Int,
-          offset: Int
-      ): IO[Option[(List[CatalogSummaryResponse], Long)]] = IO.pure(None)
-      def set(
-          limit: Int,
-          offset: Int,
-          catalogs: List[CatalogSummaryResponse],
-          total: Long
-      ): IO[Unit] = IO.unit
-    }
-
   private def failingStore(error: Throwable): CatalogStore[IO] =
     new CatalogStore[IO] {
       def create(
@@ -67,7 +50,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   test("POST /catalogs returns 201 with the created entity") {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       request = Request[IO](Method.POST, uri"/catalogs")
         .withEntity(
           CreateCatalogRequest(
@@ -88,7 +72,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   test("GET /catalogs/{id} returns 200 with the persisted entity") {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       postResponse <- routes.orNotFound.run(
         Request[IO](Method.POST, uri"/catalogs").withEntity(
           CreateCatalogRequest(
@@ -115,7 +100,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   ) {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       response <- routes.orNotFound.run(
         Request[IO](Method.GET, uri"/catalogs" / unknownCatalogId)
       )
@@ -135,7 +121,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       testLogger = StructuredTestingLogger.impl[IO]()
-      routes = CatalogRoutes.routes[IO](store, testLogger, noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, testLogger, CatalogFixtures.noOpListCache)
       request = Request[IO](Method.POST, uri"/catalogs")
         .withEntity(
           CreateCatalogRequest(
@@ -174,7 +161,11 @@ class CatalogRoutesSuite extends CatsEffectSuite {
     for {
       testLogger <- IO.pure(StructuredTestingLogger.impl[IO]())
       routes = CatalogRoutes
-        .routes[IO](failingStore(boom), testLogger, noOpListCache)
+        .routes[IO](
+          failingStore(boom),
+          testLogger,
+          CatalogFixtures.noOpListCache
+        )
       request = Request[IO](Method.POST, uri"/catalogs")
         .withEntity(
           CreateCatalogRequest(
@@ -199,7 +190,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   test("GET /catalogs/{id} returns 400 for a malformed (non-UUID) id") {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       response <- routes.orNotFound.run(
         Request[IO](Method.GET, uri"/catalogs" / "not-a-uuid")
       )
@@ -212,7 +204,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       testLogger = StructuredTestingLogger.impl[IO]()
-      routes = CatalogRoutes.routes[IO](store, testLogger, noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, testLogger, CatalogFixtures.noOpListCache)
       postResponse <- routes.orNotFound.run(
         Request[IO](Method.POST, uri"/catalogs").withEntity(
           CreateCatalogRequest(
@@ -256,7 +249,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       testLogger = StructuredTestingLogger.impl[IO]()
-      routes = CatalogRoutes.routes[IO](store, testLogger, noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, testLogger, CatalogFixtures.noOpListCache)
       response <- routes.orNotFound.run(
         Request[IO](Method.GET, uri"/catalogs" / unknownCatalogId)
       )
@@ -277,7 +271,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   test("PATCH /catalogs/{id} returns 200 with the updated entity") {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       postResponse <- routes.orNotFound.run(
         Request[IO](Method.POST, uri"/catalogs").withEntity(
           CreateCatalogRequest(
@@ -307,7 +302,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   ) {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       response <- routes.orNotFound.run(
         Request[IO](Method.PATCH, uri"/catalogs" / unknownCatalogId)
           .withEntity(
@@ -330,7 +326,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       testLogger = StructuredTestingLogger.impl[IO]()
-      routes = CatalogRoutes.routes[IO](store, testLogger, noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, testLogger, CatalogFixtures.noOpListCache)
       postResponse <- routes.orNotFound.run(
         Request[IO](Method.POST, uri"/catalogs").withEntity(
           CreateCatalogRequest(
@@ -375,7 +372,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       testLogger = StructuredTestingLogger.impl[IO]()
-      routes = CatalogRoutes.routes[IO](store, testLogger, noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, testLogger, CatalogFixtures.noOpListCache)
       response <- routes.orNotFound.run(
         Request[IO](Method.PATCH, uri"/catalogs" / unknownCatalogId)
           .withEntity(
@@ -401,7 +399,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   ) {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       postResponse <- routes.orNotFound.run(
         Request[IO](Method.POST, uri"/catalogs").withEntity(
           CreateCatalogRequest(
@@ -430,7 +429,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   ) {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       response <- routes.orNotFound.run(
         Request[IO](Method.DELETE, uri"/catalogs" / unknownCatalogId)
       )
@@ -450,7 +450,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       testLogger = StructuredTestingLogger.impl[IO]()
-      routes = CatalogRoutes.routes[IO](store, testLogger, noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, testLogger, CatalogFixtures.noOpListCache)
       postResponse <- routes.orNotFound.run(
         Request[IO](Method.POST, uri"/catalogs").withEntity(
           CreateCatalogRequest(
@@ -492,7 +493,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       testLogger = StructuredTestingLogger.impl[IO]()
-      routes = CatalogRoutes.routes[IO](store, testLogger, noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, testLogger, CatalogFixtures.noOpListCache)
       response <- routes.orNotFound.run(
         Request[IO](Method.DELETE, uri"/catalogs" / unknownCatalogId)
       )
@@ -513,7 +515,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   test("PUT /catalogs/{id} returns 200 with the replaced entity") {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       postResponse <- routes.orNotFound.run(
         Request[IO](Method.POST, uri"/catalogs").withEntity(
           CreateCatalogRequest(
@@ -543,7 +546,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   ) {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       response <- routes.orNotFound.run(
         Request[IO](Method.PUT, uri"/catalogs" / unknownCatalogId)
           .withEntity(
@@ -565,7 +569,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   ) {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       first <- routes.orNotFound.run(
         Request[IO](Method.POST, uri"/catalogs").withEntity(
           CreateCatalogRequest(
@@ -604,7 +609,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   test("GET /catalogs respects limit and offset") {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       _ <- List(
         ("Widget", "A very fine widget", 1999, "sku-widget-1"),
         ("Gadget", "A very fine gadget", 2999, "sku-gadget-1"),
@@ -641,7 +647,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   ) {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       response <- routes.orNotFound.run(Request[IO](Method.GET, uri"/catalogs"))
       body <- response.as[List[CatalogSummaryResponse]]
     } yield {
@@ -657,7 +664,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   test("GET /catalogs with limit<=0 returns 400") {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       response <- routes.orNotFound.run(
         Request[IO](Method.GET, uri"/catalogs".withQueryParam("limit", 0))
       )
@@ -667,7 +675,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   test("GET /catalogs with limit>100 returns 400") {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       response <- routes.orNotFound.run(
         Request[IO](Method.GET, uri"/catalogs".withQueryParam("limit", 101))
       )
@@ -677,7 +686,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   test("GET /catalogs with offset<0 returns 400") {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       response <- routes.orNotFound.run(
         Request[IO](Method.GET, uri"/catalogs".withQueryParam("offset", -1))
       )
@@ -691,7 +701,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
       for {
         store <- CatalogStore.inMemory[IO]
         routes = ServerTracing.middleware(testTracer.tracer)(
-          CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+          CatalogRoutes
+            .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
         )
         request = Request[IO](Method.POST, uri"/catalogs")
           .withEntity(
@@ -821,7 +832,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   test("POST then GET /catalogs/{id} round-trip long description and image") {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       postResponse <- routes.orNotFound.run(
         Request[IO](Method.POST, uri"/catalogs").withEntity(fullCreate)
       )
@@ -843,7 +855,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
     test(s"$method /catalogs/{id} sets new copy and image") {
       for {
         store <- CatalogStore.inMemory[IO]
-        routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+        routes = CatalogRoutes
+          .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
         created <- routes.orNotFound
           .run(
             Request[IO](Method.POST, uri"/catalogs").withEntity(
@@ -877,7 +890,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   test("PATCH /catalogs/{id} omitting copy and image clears them") {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       created <- routes.orNotFound
         .run(Request[IO](Method.POST, uri"/catalogs").withEntity(fullCreate))
         .flatMap(_.as[CatalogResponse])
@@ -901,7 +915,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
   test("GET /catalogs items carry the image but not the long description") {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       _ <- routes.orNotFound.run(
         Request[IO](Method.POST, uri"/catalogs").withEntity(fullCreate)
       )
@@ -922,6 +937,56 @@ class CatalogRoutesSuite extends CatsEffectSuite {
         item.exists(!_.contains("longDescription")),
         s"list item must not carry longDescription, got: $item"
       )
+    }
+  }
+
+  /** Lists through a real (in-memory) cache, so a stale page would show. */
+  private def skus(routes: org.http4s.HttpRoutes[IO]): IO[List[String]] =
+    routes.orNotFound
+      .run(Request[IO](Method.GET, uri"/catalogs"))
+      .flatMap(_.as[List[CatalogSummaryResponse]])
+      .map(_.map(_.sku))
+
+  test("every write invalidates cached list pages") {
+    for {
+      store <- CatalogStore.inMemory[IO]
+      cache <- CatalogListCache.inMemory[IO]
+      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], cache)
+      empty <- skus(routes) // caches the empty page
+      created <- routes.orNotFound
+        .run(
+          Request[IO](Method.POST, uri"/catalogs").withEntity(
+            CreateCatalogRequest("Widget", "A widget", 1999, "sku-widget-1")
+          )
+        )
+        .flatMap(_.as[CatalogResponse])
+      afterCreate <- skus(routes)
+      _ <- routes.orNotFound.run(
+        Request[IO](Method.PATCH, uri"/catalogs" / created.id).withEntity(
+          UpdateCatalogRequest("Renamed", "A widget", 1999)
+        )
+      )
+      afterPatch <- routes.orNotFound
+        .run(Request[IO](Method.GET, uri"/catalogs"))
+        .flatMap(_.as[List[CatalogSummaryResponse]])
+      _ <- routes.orNotFound.run(
+        Request[IO](Method.PUT, uri"/catalogs" / created.id).withEntity(
+          UpdateCatalogRequest("Replaced", "A widget", 1999)
+        )
+      )
+      afterPut <- routes.orNotFound
+        .run(Request[IO](Method.GET, uri"/catalogs"))
+        .flatMap(_.as[List[CatalogSummaryResponse]])
+      _ <- routes.orNotFound.run(
+        Request[IO](Method.DELETE, uri"/catalogs" / created.id)
+      )
+      afterDelete <- skus(routes)
+    } yield {
+      assertEquals(empty, Nil)
+      assertEquals(afterCreate, List("sku-widget-1"))
+      assertEquals(afterPatch.map(_.name), List("Renamed"))
+      assertEquals(afterPut.map(_.name), List("Replaced"))
+      assertEquals(afterDelete, Nil)
     }
   }
 }

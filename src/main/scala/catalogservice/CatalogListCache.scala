@@ -2,7 +2,7 @@
 
 package catalogservice
 
-import cats.{Functor, Monad}
+import cats.Monad
 import cats.effect.{Async, Concurrent, Ref, Resource}
 import cats.syntax.all._
 import dev.profunktor.redis4cats.Redis
@@ -28,23 +28,33 @@ object CatalogListCacheEntry {
   implicit val codec: Codec[CatalogListCacheEntry] = deriveCodec
 }
 
-/** Cache-aside read-through cache for US-1.2's `GET /catalogs` endpoint, keyed
-  * by the exact `(limit, offset)` pagination params requested. TTL-only
-  * freshness (see spec.md's "Out of Scope") - no explicit invalidation when a
-  * catalog is created/updated/deleted, so a write can take up to the configured
-  * TTL to show up in a cached page.
+/** Outcome of a list-page lookup. A miss carries the cache generation current
+  * at lookup time; the caller hands it back to `set`, so a page read before a
+  * write is filed under the old generation and never served after it.
+  */
+enum CachedPage {
+  case Hit(catalogs: List[CatalogSummaryResponse], total: Long)
+  case Miss(generation: Long)
+}
+
+/** Cache-aside read-through cache for `GET /catalogs` (US-1.2), keyed by the
+  * exact `(limit, offset)` pagination params plus a generation number. Every
+  * catalog write calls `invalidate`, which bumps the generation so all
+  * previously cached pages miss at once (gluon ADM-14); old entries simply age
+  * out via the TTL.
   */
 trait CatalogListCache[F[_]] {
-  def get(
-      limit: Int,
-      offset: Int
-  ): F[Option[(List[CatalogSummaryResponse], Long)]]
+  def get(limit: Int, offset: Int): F[CachedPage]
   def set(
+      generation: Long,
       limit: Int,
       offset: Int,
       catalogs: List[CatalogSummaryResponse],
       total: Long
   ): F[Unit]
+
+  /** Makes every cached page a miss; called after each successful write. */
+  def invalidate: F[Unit]
 }
 
 object CatalogListCache {
@@ -54,27 +64,40 @@ object CatalogListCache {
     * Redis).
     */
   def inMemory[F[_]: Concurrent]: F[CatalogListCache[F]] =
-    Ref.of[F, Map[(Int, Int), CatalogListCacheEntry]](Map.empty).map { ref =>
-      new CatalogListCache[F] {
-        def get(
-            limit: Int,
-            offset: Int
-        ): F[Option[(List[CatalogSummaryResponse], Long)]] =
-          ref.get.map(
-            _.get((limit, offset)).map(entry => (entry.catalogs, entry.total))
-          )
+    Ref
+      .of[F, (Long, Map[(Long, Int, Int), CatalogListCacheEntry])](
+        (0L, Map.empty)
+      )
+      .map { ref =>
+        new CatalogListCache[F] {
+          def get(limit: Int, offset: Int): F[CachedPage] =
+            ref.get.map { case (generation, pages) =>
+              pages
+                .get((generation, limit, offset))
+                .fold(CachedPage.Miss(generation))(entry =>
+                  CachedPage.Hit(entry.catalogs, entry.total)
+                )
+            }
 
-        def set(
-            limit: Int,
-            offset: Int,
-            catalogs: List[CatalogSummaryResponse],
-            total: Long
-        ): F[Unit] =
-          ref.update(
-            _ + ((limit, offset) -> CatalogListCacheEntry(catalogs, total))
-          )
+          def set(
+              generation: Long,
+              limit: Int,
+              offset: Int,
+              catalogs: List[CatalogSummaryResponse],
+              total: Long
+          ): F[Unit] =
+            ref.update { case (current, pages) =>
+              (
+                current,
+                pages + ((generation, limit, offset) ->
+                  CatalogListCacheEntry(catalogs, total))
+              )
+            }
+
+          def invalidate: F[Unit] =
+            ref.update { case (generation, _) => (generation + 1, Map.empty) }
+        }
       }
-    }
 
   /** `catalog.cache.requests{result=hit|miss}` per list-page lookup (gluon
     * PERF-4.8): the hit ratio is what keeps browse traffic off Postgres.
@@ -85,55 +108,70 @@ object CatalogListCache {
   ): F[CatalogListCache[F]] =
     meter.counter[Long]("catalog.cache.requests").create.map { requests =>
       new CatalogListCache[F] {
-        def get(
-            limit: Int,
-            offset: Int
-        ): F[Option[(List[CatalogSummaryResponse], Long)]] =
-          cache.get(limit, offset).flatTap { cached =>
+        def get(limit: Int, offset: Int): F[CachedPage] =
+          cache.get(limit, offset).flatTap { page =>
             requests.inc(
-              Attribute("result", if (cached.isDefined) "hit" else "miss")
+              Attribute(
+                "result",
+                page match {
+                  case CachedPage.Hit(_, _) => "hit"
+                  case CachedPage.Miss(_)   => "miss"
+                }
+              )
             )
           }
 
         def set(
+            generation: Long,
             limit: Int,
             offset: Int,
             catalogs: List[CatalogSummaryResponse],
             total: Long
-        ): F[Unit] = cache.set(limit, offset, catalogs, total)
+        ): F[Unit] = cache.set(generation, limit, offset, catalogs, total)
+
+        def invalidate: F[Unit] = cache.invalidate
       }
     }
 
-  private def keyFor(limit: Int, offset: Int): String =
-    s"catalog-list:$limit:$offset"
+  /** Holds the current generation; never expires (an INCR on a missing key
+    * starts at 1, and a lost key only means one extra round of misses).
+    */
+  private val generationKey = "catalog-list:gen"
 
-  def fromRedisCommands[F[_]: Functor](
+  private def keyFor(generation: Long, limit: Int, offset: Int): String =
+    s"catalog-list:g$generation:$limit:$offset"
+
+  def fromRedisCommands[F[_]: Monad](
       commands: RedisCommands[F, String, String],
       ttl: FiniteDuration
   ): CatalogListCache[F] =
     new CatalogListCache[F] {
-      def get(
-          limit: Int,
-          offset: Int
-      ): F[Option[(List[CatalogSummaryResponse], Long)]] =
-        commands
-          .get(keyFor(limit, offset))
-          .map(
-            _.flatMap(decode[CatalogListCacheEntry](_).toOption)
-              .map(entry => (entry.catalogs, entry.total))
+      def get(limit: Int, offset: Int): F[CachedPage] =
+        for {
+          generation <- commands
+            .get(generationKey)
+            .map(_.flatMap(_.toLongOption).getOrElse(0L))
+          cached <- commands.get(keyFor(generation, limit, offset))
+        } yield cached
+          .flatMap(decode[CatalogListCacheEntry](_).toOption)
+          .fold(CachedPage.Miss(generation))(entry =>
+            CachedPage.Hit(entry.catalogs, entry.total)
           )
 
       def set(
+          generation: Long,
           limit: Int,
           offset: Int,
           catalogs: List[CatalogSummaryResponse],
           total: Long
       ): F[Unit] =
         commands.setEx(
-          keyFor(limit, offset),
+          keyFor(generation, limit, offset),
           CatalogListCacheEntry(catalogs, total).asJson.noSpaces,
           ttl
         )
+
+      def invalidate: F[Unit] = commands.incr(generationKey).void
     }
 
   def resource[F[_]: Async](

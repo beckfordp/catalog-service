@@ -59,15 +59,28 @@ object Main extends IOApp.Simple {
                           "Catalog Service",
                           "1.0",
                           List(
-                            CatalogRoutes.serverEndpoint[IO](store, logger),
+                            CatalogRoutes
+                              .serverEndpoint[IO](store, logger, cache),
                             CatalogRoutes
                               .getCatalogServerEndpoint[IO](store, logger),
                             CatalogRoutes
-                              .updateCatalogServerEndpoint[IO](store, logger),
+                              .updateCatalogServerEndpoint[IO](
+                                store,
+                                logger,
+                                cache
+                              ),
                             CatalogRoutes
-                              .replaceCatalogServerEndpoint[IO](store, logger),
+                              .replaceCatalogServerEndpoint[IO](
+                                store,
+                                logger,
+                                cache
+                              ),
                             CatalogRoutes
-                              .deleteCatalogServerEndpoint[IO](store, logger),
+                              .deleteCatalogServerEndpoint[IO](
+                                store,
+                                logger,
+                                cache
+                              ),
                             CatalogRoutes
                               .listCatalogsServerEndpoint[IO](
                                 store,

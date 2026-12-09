@@ -12,24 +12,11 @@ import org.typelevel.log4cats.noop.NoOpLogger
 
 class CatalogValidationRoutesSuite extends CatsEffectSuite {
 
-  private val noOpListCache: CatalogListCache[IO] =
-    new CatalogListCache[IO] {
-      def get(
-          limit: Int,
-          offset: Int
-      ): IO[Option[(List[CatalogSummaryResponse], Long)]] = IO.pure(None)
-      def set(
-          limit: Int,
-          offset: Int,
-          catalogs: List[CatalogSummaryResponse],
-          total: Long
-      ): IO[Unit] = IO.unit
-    }
-
   private def post(body: CreateCatalogRequest) =
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       response <- routes.orNotFound.run(
         Request[IO](Method.POST, uri"/catalogs").withEntity(body)
       )
@@ -71,7 +58,8 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
     ) {
       for {
         store <- CatalogStore.inMemory[IO]
-        routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+        routes = CatalogRoutes
+          .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
         created <- store
           .create(
             details("Widget", "A widget", 1999),
@@ -122,7 +110,8 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
   test("PATCH /catalogs/{id} with alt text but no url returns 400, unchanged") {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       created <- store
         .create(details("Widget", "A widget", 1999), "sku-1")
         .assumeCreated
@@ -151,7 +140,8 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
   test("POST /catalogs with an existing SKU returns 409 and stores nothing") {
     for {
       store <- CatalogStore.inMemory[IO]
-      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      routes = CatalogRoutes
+        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
       _ <- store.create(details("Widget", "", 1999), "sku-dup-1").assumeCreated
       response <- routes.orNotFound.run(
         Request[IO](Method.POST, uri"/catalogs").withEntity(

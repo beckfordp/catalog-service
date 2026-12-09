@@ -20,7 +20,11 @@ class CatalogDocsSuite extends CatsEffectSuite {
   ) {
     for {
       store <- CatalogStore.inMemory[IO]
-      endpoint = CatalogRoutes.serverEndpoint[IO](store, NoOpLogger[IO])
+      endpoint = CatalogRoutes.serverEndpoint[IO](
+        store,
+        NoOpLogger[IO],
+        CatalogFixtures.noOpListCache
+      )
       routes = Docs.routes[IO]("Catalog Service", "1.0", List(endpoint))
       request = Request[IO](Method.POST, uri"/catalogs")
         .withEntity(
@@ -92,7 +96,10 @@ class CatalogDocsSuite extends CatsEffectSuite {
     } yield {
       val logger = NoOpLogger[IO]
       assertEquals(
-        errorStatuses(CatalogRoutes.serverEndpoint[IO](store, logger)),
+        errorStatuses(
+          CatalogRoutes
+            .serverEndpoint[IO](store, logger, CatalogFixtures.noOpListCache)
+        ),
         List(400, 409)
       )
       assertEquals(
@@ -109,19 +116,31 @@ class CatalogDocsSuite extends CatsEffectSuite {
       )
       assertEquals(
         errorStatuses(
-          CatalogRoutes.updateCatalogServerEndpoint[IO](store, logger)
+          CatalogRoutes.updateCatalogServerEndpoint[IO](
+            store,
+            logger,
+            CatalogFixtures.noOpListCache
+          )
         ),
         List(400, 404)
       )
       assertEquals(
         errorStatuses(
-          CatalogRoutes.replaceCatalogServerEndpoint[IO](store, logger)
+          CatalogRoutes.replaceCatalogServerEndpoint[IO](
+            store,
+            logger,
+            CatalogFixtures.noOpListCache
+          )
         ),
         List(400, 404)
       )
       assertEquals(
         errorStatuses(
-          CatalogRoutes.deleteCatalogServerEndpoint[IO](store, logger)
+          CatalogRoutes.deleteCatalogServerEndpoint[IO](
+            store,
+            logger,
+            CatalogFixtures.noOpListCache
+          )
         ),
         List(404)
       )
@@ -139,11 +158,24 @@ class CatalogDocsSuite extends CatsEffectSuite {
     } yield {
       val logger = NoOpLogger[IO]
       val endpoints = List(
-        CatalogRoutes.serverEndpoint[IO](store, logger),
+        CatalogRoutes
+          .serverEndpoint[IO](store, logger, CatalogFixtures.noOpListCache),
         CatalogRoutes.getCatalogServerEndpoint[IO](store, logger),
-        CatalogRoutes.updateCatalogServerEndpoint[IO](store, logger),
-        CatalogRoutes.replaceCatalogServerEndpoint[IO](store, logger),
-        CatalogRoutes.deleteCatalogServerEndpoint[IO](store, logger),
+        CatalogRoutes.updateCatalogServerEndpoint[IO](
+          store,
+          logger,
+          CatalogFixtures.noOpListCache
+        ),
+        CatalogRoutes.replaceCatalogServerEndpoint[IO](
+          store,
+          logger,
+          CatalogFixtures.noOpListCache
+        ),
+        CatalogRoutes.deleteCatalogServerEndpoint[IO](
+          store,
+          logger,
+          CatalogFixtures.noOpListCache
+        ),
         CatalogRoutes.listCatalogsServerEndpoint[IO](store, logger, cache),
         HealthRoutes.healthServerEndpoint[IO],
         HealthRoutes.readyServerEndpoint[IO](store)
@@ -164,8 +196,13 @@ class CatalogDocsSuite extends CatsEffectSuite {
         "Catalog Service",
         "1.0",
         List(
-          CatalogRoutes.serverEndpoint[IO](store, logger),
-          CatalogRoutes.updateCatalogServerEndpoint[IO](store, logger),
+          CatalogRoutes
+            .serverEndpoint[IO](store, logger, CatalogFixtures.noOpListCache),
+          CatalogRoutes.updateCatalogServerEndpoint[IO](
+            store,
+            logger,
+            CatalogFixtures.noOpListCache
+          ),
           CatalogRoutes.listCatalogsServerEndpoint[IO](store, logger, cache)
         )
       )

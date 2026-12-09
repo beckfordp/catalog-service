@@ -333,7 +333,7 @@ object CatalogRoutes {
       .errorOut(oneOf[CreateError](invalidCatalogVariant, skuExistsVariant))
       .summary("Create a catalog entry")
       .description(
-        "Adds a product, optionally with overlay copy (`longDescription`) and an image (`imageUrl` + `imageAlt`). Rule breaks → 400; a `sku` already in use → 409 (unique index), so repeating the same body is rejected rather than duplicated. Cached list pages are not invalidated."
+        "Adds a product, optionally with overlay copy (`longDescription`) and an image (`imageUrl` + `imageAlt`). Rule breaks → 400; a `sku` already in use → 409 (unique index), so repeating the same body is rejected rather than duplicated. Invalidates cached list pages."
       )
       .tag(tag)
 
@@ -455,13 +455,28 @@ object CatalogRoutes {
       .errorOut(invalidPaginationOutput)
       .summary("List catalog entries")
       .description(
-        "One page of card summaries (no `longDescription` — read `GET /catalogs/{id}`), newest first (ties by id); `X-Total-Count` is the true total. Redis-cached per (limit, offset) with a 60s default TTL and no write invalidation; falls back to Postgres if Redis fails. Bad limit/offset → 400."
+        "One page of card summaries (no `longDescription` — read `GET /catalogs/{id}`), newest first (ties by id); `X-Total-Count` is the true total. Redis-cached per (limit, offset) with a 60s default TTL; every write invalidates all cached pages; falls back to Postgres if Redis fails. Bad limit/offset → 400."
       )
       .tag(tag)
 
+  /** Bumps the list cache's generation after a successful write. A Redis
+    * failure is logged and swallowed: the write already happened, and cached
+    * pages still age out via their TTL.
+    */
+  private def invalidateList[F[_]: MonadThrow](
+      cache: CatalogListCache[F],
+      logger: StructuredLogger[F]
+  ): F[Unit] =
+    cache.invalidate.handleErrorWith(error =>
+      logger.warn(Map("cache" -> "invalidate_error"), error)(
+        "Catalog-list cache invalidation failed - write unaffected"
+      )
+    )
+
   def serverEndpoint[F[_]: MonadThrow](
       store: CatalogStore[F],
-      logger: StructuredLogger[F]
+      logger: StructuredLogger[F],
+      cache: CatalogListCache[F]
   ): ServerEndpoint[Any, F] =
     createCatalogEndpoint.serverLogic[F] { req =>
       logger.info(
@@ -497,11 +512,12 @@ object CatalogRoutes {
                     .warn(Map("sku" -> duplicate.sku))("SKU already exists")
                     .as(Left(duplicate))
                 case Right(entity) =>
-                  logger
-                    .info(Map("catalog_id" -> CatalogId.render(entity.id)))(
-                      "Request completed"
-                    )
-                    .as(Right(CatalogResponse(entity)))
+                  invalidateList(cache, logger) *>
+                    logger
+                      .info(Map("catalog_id" -> CatalogId.render(entity.id)))(
+                        "Request completed"
+                      )
+                      .as(Right(CatalogResponse(entity)))
               }
         })
     }
@@ -537,9 +553,10 @@ object CatalogRoutes {
     * both call `CatalogStore.update` with the same required update body; only
     * the logged HTTP method differs.
     */
-  private def updateLogic[F[_]: Monad](
+  private def updateLogic[F[_]: MonadThrow](
       store: CatalogStore[F],
       logger: StructuredLogger[F],
+      cache: CatalogListCache[F],
       httpMethod: String
   )(
       id: CatalogId,
@@ -573,9 +590,10 @@ object CatalogRoutes {
             .update(id, details)
             .flatMap {
               case Some(entity) =>
-                logger
-                  .info(Map("catalog_id" -> renderedId))("Request completed")
-                  .as(Right(CatalogResponse(entity)))
+                invalidateList(cache, logger) *>
+                  logger
+                    .info(Map("catalog_id" -> renderedId))("Request completed")
+                    .as(Right(CatalogResponse(entity)))
               case None =>
                 logger
                   .warn(Map("catalog_id" -> renderedId))("Catalog not found")
@@ -585,25 +603,28 @@ object CatalogRoutes {
     } yield result
   }
 
-  def updateCatalogServerEndpoint[F[_]: Monad](
+  def updateCatalogServerEndpoint[F[_]: MonadThrow](
       store: CatalogStore[F],
-      logger: StructuredLogger[F]
+      logger: StructuredLogger[F],
+      cache: CatalogListCache[F]
   ): ServerEndpoint[Any, F] =
     updateCatalogEndpoint.serverLogic[F] { case (id, req) =>
-      updateLogic(store, logger, "PATCH")(id, req)
+      updateLogic(store, logger, cache, "PATCH")(id, req)
     }
 
-  def replaceCatalogServerEndpoint[F[_]: Monad](
+  def replaceCatalogServerEndpoint[F[_]: MonadThrow](
       store: CatalogStore[F],
-      logger: StructuredLogger[F]
+      logger: StructuredLogger[F],
+      cache: CatalogListCache[F]
   ): ServerEndpoint[Any, F] =
     replaceCatalogEndpoint.serverLogic[F] { case (id, req) =>
-      updateLogic(store, logger, "PUT")(id, req)
+      updateLogic(store, logger, cache, "PUT")(id, req)
     }
 
-  def deleteCatalogServerEndpoint[F[_]: Monad](
+  def deleteCatalogServerEndpoint[F[_]: MonadThrow](
       store: CatalogStore[F],
-      logger: StructuredLogger[F]
+      logger: StructuredLogger[F],
+      cache: CatalogListCache[F]
   ): ServerEndpoint[Any, F] =
     deleteCatalogEndpoint.serverLogic[F] { id =>
       val renderedId = CatalogId.render(id)
@@ -617,9 +638,10 @@ object CatalogRoutes {
         )("Received request")
         result <- store.delete(id).flatMap {
           case true =>
-            logger
-              .info(Map("catalog_id" -> renderedId))("Request completed")
-              .as(Right(()))
+            invalidateList(cache, logger) *>
+              logger
+                .info(Map("catalog_id" -> renderedId))("Request completed")
+                .as(Right(()))
           case false =>
             logger
               .warn(Map("catalog_id" -> renderedId))("Catalog not found")
@@ -629,10 +651,10 @@ object CatalogRoutes {
     }
 
   /** Cache-aside: a hit returns the cached page as-is; a miss queries
-    * `CatalogStore.list`, populates the cache (TTL-only freshness - see
-    * spec.md's "Out of Scope"), and returns the freshly-queried result. A cache
-    * read error is treated as a miss and a write error is logged, so Redis
-    * being down never fails the request.
+    * `CatalogStore.list` and caches the result under the generation the miss
+    * reported (so a write racing the read can't leave a stale page behind). A
+    * cache read error falls back to the store without caching, and a write
+    * error is logged, so Redis being down never fails the request.
     */
   def listCatalogsServerEndpoint[F[_]: MonadThrow](
       store: CatalogStore[F],
@@ -647,32 +669,39 @@ object CatalogRoutes {
       )
 
     // Postgres is the source of truth; a failed cache write is logged, never
-    // surfaced.
-    def fromStore(page: Page): F[(List[CatalogSummaryResponse], String)] =
+    // surfaced. `generation` is None after a cache read error: nothing to
+    // file the page under, so it isn't cached.
+    def fromStore(
+        page: Page,
+        generation: Option[Long]
+    ): F[(List[CatalogSummaryResponse], String)] =
       for {
         (catalogs, total) <- store.list(page.limit, page.offset)
         responses = catalogs.map(CatalogSummaryResponse(_))
-        _ <- cache
-          .set(page.limit, page.offset, responses, total)
-          .handleErrorWith(error =>
-            logger.warn(pageContext(page, "write_error"), error)(
-              "Catalog-list cache write failed - response unaffected"
+        _ <- generation.traverse_(g =>
+          cache
+            .set(g, page.limit, page.offset, responses, total)
+            .handleErrorWith(error =>
+              logger.warn(pageContext(page, "write_error"), error)(
+                "Catalog-list cache write failed - response unaffected"
+              )
             )
-          )
+        )
         _ <- logger.info(pageContext(page, "miss"))("Request completed")
       } yield (responses, total.toString)
 
     def serve(page: Page): F[(List[CatalogSummaryResponse], String)] =
       cache.get(page.limit, page.offset).attempt.flatMap {
-        case Right(Some((catalogs, total))) =>
+        case Right(CachedPage.Hit(catalogs, total)) =>
           logger
             .info(pageContext(page, "hit"))("Request completed")
             .as((catalogs, total.toString))
-        case Right(None) => fromStore(page)
+        case Right(CachedPage.Miss(generation)) =>
+          fromStore(page, Some(generation))
         case Left(error) =>
           logger.warn(pageContext(page, "read_error"), error)(
             "Catalog-list cache read failed - falling back to Postgres"
-          ) *> fromStore(page)
+          ) *> fromStore(page, None)
       }
 
     listCatalogsEndpoint.serverLogic[F] { case (limitParam, offsetParam) =>
@@ -700,11 +729,11 @@ object CatalogRoutes {
   ): HttpRoutes[F] =
     Http4sServerInterpreter[F]().toRoutes(
       List(
-        serverEndpoint(store, logger),
+        serverEndpoint(store, logger, cache),
         getCatalogServerEndpoint(store, logger),
-        updateCatalogServerEndpoint(store, logger),
-        replaceCatalogServerEndpoint(store, logger),
-        deleteCatalogServerEndpoint(store, logger),
+        updateCatalogServerEndpoint(store, logger, cache),
+        replaceCatalogServerEndpoint(store, logger, cache),
+        deleteCatalogServerEndpoint(store, logger, cache),
         listCatalogsServerEndpoint(store, logger, cache)
       )
     )

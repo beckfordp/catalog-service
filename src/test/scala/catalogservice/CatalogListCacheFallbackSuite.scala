@@ -19,19 +19,23 @@ class CatalogListCacheFallbackSuite extends CatsEffectSuite {
 
   private val boom = new RuntimeException("redis down")
 
-  private def cache(failGet: Boolean, failSet: Boolean): CatalogListCache[IO] =
+  private def cache(
+      failGet: Boolean,
+      failSet: Boolean,
+      failInvalidate: Boolean = false
+  ): CatalogListCache[IO] =
     new CatalogListCache[IO] {
-      def get(
-          limit: Int,
-          offset: Int
-      ): IO[Option[(List[CatalogSummaryResponse], Long)]] =
-        if (failGet) IO.raiseError(boom) else IO.pure(None)
+      def get(limit: Int, offset: Int): IO[CachedPage] =
+        if (failGet) IO.raiseError(boom) else IO.pure(CachedPage.Miss(0L))
       def set(
+          generation: Long,
           limit: Int,
           offset: Int,
           catalogs: List[CatalogSummaryResponse],
           total: Long
       ): IO[Unit] = if (failSet) IO.raiseError(boom) else IO.unit
+      def invalidate: IO[Unit] =
+        if (failInvalidate) IO.raiseError(boom) else IO.unit
     }
 
   private def run(c: CatalogListCache[IO]) =
@@ -70,6 +74,32 @@ class CatalogListCacheFallbackSuite extends CatsEffectSuite {
         assert(
           clue(warns).exists(_.ctx.get("cache").contains("write_error"))
         )
+    }
+  }
+
+  test("an invalidate error still completes the write and logs a WARN") {
+    for {
+      store <- CatalogStore.inMemory[IO]
+      logger = StructuredTestingLogger.impl[IO]()
+      routes = CatalogRoutes.routes[IO](
+        store,
+        logger,
+        cache(failGet = false, failSet = false, failInvalidate = true)
+      )
+      response <- routes.orNotFound.run(
+        Request[IO](Method.POST, uri"/catalogs").withEntity(
+          CreateCatalogRequest("Widget", "A widget", 1999, "sku-widget-1")
+        )
+      )
+      logged <- logger.logged
+      (_, total) <- store.list(100, 0)
+    } yield {
+      assertEquals(response.status, Status.Created)
+      assertEquals(total, 1L)
+      assert(
+        clue(logged.collect { case w: WARN => w })
+          .exists(_.ctx.get("cache").contains("invalidate_error"))
+      )
     }
   }
 }
