@@ -8,5 +8,5 @@
 
 ## Phase 2: Live check and docs
 - [x] Task: verify-catalog-search.sh; run with list verifiers 4a1457f
-- [ ] Task: contract-deltas.md, product.md
-- [ ] Task: Conductor - User Manual Verification 'Live check and docs' (Protocol in workflow.md)
+- [x] Task: contract-deltas.md, product.md 51920b5
+- [x] Task: Conductor - User Manual Verification 'Live check and docs' (Protocol in workflow.md)
