@@ -12,7 +12,7 @@
 - [x] Task: Conductor - User Manual Verification 'Phase 2: Unique SKU' (Protocol in workflow.md) — scripts/verify-catalog-copy-media.sh
 
 ## Phase 3: List cache invalidation (ADM-14b)
-- [~] Task: tests first — `CatalogListCacheSuite` (Redis): `invalidate` bumps generation, old page misses; in-memory same contract; route suite: create/update/delete then list reflects change immediately; fallback suite: invalidate error logged WARN, write still 2xx (red) → `CatalogListCache.invalidate` (gen key, keys `catalog:list:g{gen}:{limit}:{offset}`), metered passthrough, routes call after successful writes; green
+- [x] Task: tests first — `CatalogListCacheSuite` (Redis): `invalidate` bumps generation, old page misses; in-memory same contract; route suite: create/update/delete then list reflects change immediately; fallback suite: invalidate error logged WARN, write still 2xx (red) → `CatalogListCache.invalidate` (gen key, keys `catalog:list:g{gen}:{limit}:{offset}`), metered passthrough, routes call after successful writes; green 71db5fa
 - [ ] Task: Conductor - User Manual Verification 'Phase 3: List cache invalidation' (Protocol in workflow.md)
 
 ## Phase 4: Docs and contract deltas
