@@ -10,11 +10,11 @@
 - [x] Task: Conductor - User Manual Verification 'Status in domain and store' (Protocol in workflow.md)
 
 ## Phase 2: REST and cache
-- [ ] Task: REST descriptions/examples → user approval (TD-20 rule)
-- [ ] Task: Cache key includes filter
-  - [ ] Red: CatalogListCacheSuite (+ metered/fallback): pages cached per filter; invalidate clears all
-  - [ ] Green: `CatalogListCache.get/set` take the filter; Redis key carries it
-- [ ] Task: Routes
+- [x] Task: REST descriptions/examples → user approval (TD-20 rule) (approved 2026-12-09)
+- [x] Task: Cache key includes filter b35874a
+  - [x] Red: CatalogListCacheSuite (+ metered/fallback): pages cached per filter; invalidate clears all
+  - [x] Green: `CatalogListCache.get/set` take the filter; Redis key carries it
+- [~] Task: Routes
   - [ ] Red: CatalogRoutesSuite / CatalogValidationRoutesSuite: `status` query default/retired/all/invalid 400; PATCH/PUT status set/omitted/invalid 400; responses carry status; GET by id retired 200; DocsSuite: new param/field documented
   - [ ] Green: endpoints, DTOs, `CatalogRules` status message, DELETE description
 - [ ] Task: Live verifier `scripts/verify-catalog-retire.sh` (sbt + fresh Postgres/Redis, warm cache)
