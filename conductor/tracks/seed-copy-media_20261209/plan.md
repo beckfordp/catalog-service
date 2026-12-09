@@ -1,10 +1,10 @@
 # Plan: seed-copy-media_20261209
 
 ## Phase 1: Seed data file
-- [ ] Task: Write offline verifier (red)
+- [x] Task: Write offline verifier (red) 81c41f7
   - [ ] `scripts/verify-seed-watches.sh`: asserts watches.json has 100 entries in WATCHES order, unique SKUs, CatalogRules-valid fields, imageUrl = photo `WATCH_IMAGE_IDS[i % 60]` (ids parsed from gshop `watchImages.ts`)
   - [ ] Run → fails (no watches.json)
-- [ ] Task: Draft 5 sample long descriptions → user approves tone
+- [~] Task: Draft 5 sample long descriptions → user approves tone
 - [ ] Task: Generate `scripts/watches.json` (green)
   - [ ] Convert existing 100 WATCHES rows + round-robin image ids + alt text (one-off python, not committed)
   - [ ] Write all 100 longDescriptions in approved style
