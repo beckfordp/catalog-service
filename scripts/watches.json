@@ -1,0 +1,902 @@
+[
+  {
+    "name": "Rolex Submariner",
+    "description": "Iconic diver's watch, 41mm stainless steel case",
+    "priceCents": 950000,
+    "sku": "watch-rolex-submariner",
+    "longDescription": "Introduced in 1953, the Submariner set the template for the modern dive watch. Its Oyster case, unidirectional rotating bezel and luminous markers were built for divers, yet its clean proportions made it equally at home with a suit. Seventy years on, it remains the reference point every dive watch is measured against.",
+    "imageUrl": "https://images.unsplash.com/photo-1620625515032-6ed0c1790c75",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Rolex Submariner"
+  },
+  {
+    "name": "Omega Speedmaster Moonwatch",
+    "description": "Legendary chronograph worn on the moon",
+    "priceCents": 720000,
+    "sku": "watch-omega-speedmaster",
+    "longDescription": "Flight-qualified by NASA and worn on the lunar surface in 1969, the Speedmaster Moonwatch is the chronograph with the most famous commute in history. Its hand-wound movement, tachymeter bezel and high-contrast black dial remain true to the original, making it as legible on a wrist today as it was in orbit.",
+    "imageUrl": "https://images.unsplash.com/photo-1524805444758-089113d48a6d",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Omega Speedmaster Moonwatch"
+  },
+  {
+    "name": "Patek Philippe Nautilus",
+    "description": "Luxury sports watch with a blue dial",
+    "priceCents": 3500000,
+    "sku": "watch-patek-nautilus",
+    "longDescription": "Designed by Gérald Genta and launched in 1976, the Nautilus took its rounded-octagon case from a ship's porthole. The horizontally embossed blue dial and integrated bracelet turned a steel sports watch into one of the most sought-after pieces in watchmaking.",
+    "imageUrl": "https://images.unsplash.com/photo-1782065096230-14fe87c173a3",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Patek Philippe Nautilus"
+  },
+  {
+    "name": "Audemars Piguet Royal Oak",
+    "description": "Octagonal bezel, tapisserie dial",
+    "priceCents": 2850000,
+    "sku": "watch-ap-royal-oak",
+    "longDescription": "When it arrived in 1972, the Royal Oak dared to price a steel watch like gold. Gérald Genta's octagonal bezel with exposed screws, the integrated bracelet and the hand-finished tapisserie dial created the luxury sports watch category, and it still defines it.",
+    "imageUrl": "https://images.unsplash.com/photo-1612817159949-195b6eb9e31a",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Audemars Piguet Royal Oak"
+  },
+  {
+    "name": "Tag Heuer Carrera",
+    "description": "Classic motorsport-inspired chronograph",
+    "priceCents": 430000,
+    "sku": "watch-tagheuer-carrera",
+    "longDescription": "Named after the treacherous Carrera Panamericana road race, the Carrera was conceived in 1963 as a chronograph a driver could read at a glance. Its uncluttered dial, slim bezel and clean pushers keep it one of the purest expressions of motorsport timing on the wrist.",
+    "imageUrl": "https://images.unsplash.com/photo-1533139502658-0198f920d8e8",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Tag Heuer Carrera"
+  },
+  {
+    "name": "Breitling Navitimer",
+    "description": "Pilot's watch with slide-rule bezel",
+    "priceCents": 890000,
+    "sku": "watch-breitling-navitimer",
+    "longDescription": "Launched in 1952 for pilots, the Navitimer's circular slide-rule bezel lets its wearer calculate fuel burn, speed and distance without leaving the cockpit. Busy, purposeful and instantly recognisable, it remains the archetypal aviator's chronograph.",
+    "imageUrl": "https://images.unsplash.com/photo-1587925358603-c2eea5305bbc",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Breitling Navitimer"
+  },
+  {
+    "name": "IWC Portugieser",
+    "description": "Clean dial, large case, in-house movement",
+    "priceCents": 1240000,
+    "sku": "watch-iwc-portugieser",
+    "longDescription": "The Portugieser began in the late 1930s as a request for a wristwatch with the precision of a marine chronometer. Its large case, clean dial with Arabic numerals and slender leaf hands give it an elegant clarity that has made it one of IWC's signature designs.",
+    "imageUrl": "https://images.unsplash.com/photo-1629581678313-36cf745a9af9",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the IWC Portugieser"
+  },
+  {
+    "name": "Cartier Santos",
+    "description": "Square-cased watch with exposed screws",
+    "priceCents": 785000,
+    "sku": "watch-cartier-santos",
+    "longDescription": "Created for aviator Alberto Santos-Dumont in 1904, so he could check the time without letting go of his controls, the Santos is among the first purpose-built men's wristwatches. Its square case and exposed screws turned function into a lasting design statement.",
+    "imageUrl": "https://images.unsplash.com/photo-1461141346587-763ab02bced9",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Cartier Santos"
+  },
+  {
+    "name": "Jaeger-LeCoultre Reverso",
+    "description": "Reversible rectangular case, Art Deco heritage",
+    "priceCents": 1120000,
+    "sku": "watch-jlc-reverso",
+    "longDescription": "Designed in 1931 for polo players who kept breaking their watch glass, the Reverso's rectangular case flips over to protect the dial. Its Art Deco lines and blank caseback, perfect for an engraving, make it as personal as it is elegant.",
+    "imageUrl": "https://images.unsplash.com/photo-1614703418052-d5b893d495bc",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Jaeger-LeCoultre Reverso"
+  },
+  {
+    "name": "Vacheron Constantin Overseas",
+    "description": "Integrated-bracelet sports watch",
+    "priceCents": 2400000,
+    "sku": "watch-vc-overseas",
+    "longDescription": "The Overseas is Vacheron Constantin's take on the integrated-bracelet sports watch, defined by a bezel inspired by the brand's Maltese cross emblem. A quick-change system for bracelet and straps lets this refined steel piece move easily from boardroom to beach.",
+    "imageUrl": "https://images.unsplash.com/photo-1495856458515-0637185db551",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Vacheron Constantin Overseas"
+  },
+  {
+    "name": "Rolex Daytona",
+    "description": "Legendary racing chronograph, Oystersteel case",
+    "priceCents": 2200000,
+    "sku": "watch-rolex-daytona",
+    "longDescription": "Built for racing drivers in the early 1960s, the Cosmograph Daytona pairs a tachymetric bezel with crisp, contrasting sub-dials. Its association with endurance racing and a long list of famous wearers have made it one of the most coveted chronographs in the world.",
+    "imageUrl": "https://images.unsplash.com/photo-1578998323870-83a9a3d609e5",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Rolex Daytona"
+  },
+  {
+    "name": "Rolex GMT-Master II",
+    "description": "Dual-time travel watch, Jubilee bracelet",
+    "priceCents": 1850000,
+    "sku": "watch-rolex-gmt-master-ii",
+    "longDescription": "Born from the original GMT-Master developed for transatlantic airline crews, the GMT-Master II tracks a second time zone with its 24-hour hand and two-tone bezel. On a five-link Jubilee bracelet it is the frequent traveller's favourite companion.",
+    "imageUrl": "https://images.unsplash.com/photo-1507679622673-989605832e3d",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Rolex GMT-Master II"
+  },
+  {
+    "name": "Omega Seamaster Diver 300M",
+    "description": "Master Chronometer dive watch, wave-pattern dial",
+    "priceCents": 890000,
+    "sku": "watch-omega-seamaster-diver-300m",
+    "longDescription": "The Seamaster Diver 300M combines a helium escape valve, ceramic bezel and laser-engraved wave dial with a Master Chronometer-certified movement resistant to strong magnetic fields. A proven dive tool with a cinematic pedigree, it is built for both depth and daily wear.",
+    "imageUrl": "https://images.unsplash.com/photo-1617625802912-cde586faf331",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Omega Seamaster Diver 300M"
+  },
+  {
+    "name": "Omega Constellation",
+    "description": "Observatory-inspired dress watch with claws",
+    "priceCents": 680000,
+    "sku": "watch-omega-constellation",
+    "longDescription": "The Constellation celebrates Omega's chronometer heritage, with an observatory emblem on the caseback and distinctive 'claws' that hold the bezel in place. Polished, precise and quietly glamorous, it is a dress watch designed to be worn every day.",
+    "imageUrl": "https://images.unsplash.com/photo-1623998021661-dc7555b2213d",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Omega Constellation"
+  },
+  {
+    "name": "Patek Philippe Calatrava",
+    "description": "Understated round dress watch, hobnail bezel",
+    "priceCents": 3200000,
+    "sku": "watch-patek-calatrava",
+    "longDescription": "The Calatrava has embodied Patek Philippe's idea of the perfect round dress watch since 1932. Pure lines, a finely finished case and, on many references, a hobnail-decorated bezel make it the very definition of understated elegance.",
+    "imageUrl": "https://images.unsplash.com/photo-1619976491498-f2dadb25fb3b",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Patek Philippe Calatrava"
+  },
+  {
+    "name": "Patek Philippe Aquanaut",
+    "description": "Tropical-strap sports watch, embossed dial",
+    "priceCents": 3400000,
+    "sku": "watch-patek-aquanaut",
+    "longDescription": "Introduced in 1997 as a younger sibling to the Nautilus, the Aquanaut softens the porthole shape and adds an embossed chequerboard dial on a matching tropical composite strap. It is Patek Philippe at its most relaxed and contemporary.",
+    "imageUrl": "https://images.unsplash.com/photo-1619134778706-7015533a6150",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Patek Philippe Aquanaut"
+  },
+  {
+    "name": "Audemars Piguet Code 11.59",
+    "description": "Curved sapphire case, contemporary dress watch",
+    "priceCents": 3100000,
+    "sku": "watch-ap-code-1159",
+    "longDescription": "The Code 11.59 marks a bold new chapter for Audemars Piguet. Its round case hides an octagonal middle section, while a sapphire crystal curved in two directions creates a striking sense of depth across the dial. Contemporary and architectural, it rewards close inspection.",
+    "imageUrl": "https://images.unsplash.com/photo-1684573573596-38d19a0c0776",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Audemars Piguet Code 11.59"
+  },
+  {
+    "name": "Audemars Piguet Royal Oak Offshore",
+    "description": "Oversized sports chronograph",
+    "priceCents": 3350000,
+    "sku": "watch-ap-royal-oak-offshore",
+    "longDescription": "The Royal Oak Offshore took the 1972 icon and supersized it in 1993, adding rubber-clad pushers and a muscular chronograph case. Once considered radical, it became the blueprint for the oversized luxury sports watch.",
+    "imageUrl": "https://images.unsplash.com/photo-1623998021450-85c29c644e0d",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Audemars Piguet Royal Oak Offshore"
+  },
+  {
+    "name": "Tag Heuer Monaco",
+    "description": "Square-cased racing chronograph",
+    "priceCents": 550000,
+    "sku": "watch-tagheuer-monaco",
+    "longDescription": "Launched in 1969, the Monaco paired a square, water-resistant case with one of the first automatic chronograph movements. Steve McQueen wore it in the film Le Mans, and its blue dial and bold square silhouette have stayed unmistakable ever since.",
+    "imageUrl": "https://images.unsplash.com/photo-1579543768549-96d37c1df78f",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Tag Heuer Monaco"
+  },
+  {
+    "name": "Tag Heuer Aquaracer",
+    "description": "Professional dive watch, ceramic bezel",
+    "priceCents": 480000,
+    "sku": "watch-tagheuer-aquaracer",
+    "longDescription": "The Aquaracer is TAG Heuer's professional diver: a unidirectional ceramic bezel, generous luminous markers and solid water resistance in a sporty, well-proportioned case. It is a dependable all-rounder as comfortable in the ocean as in the office.",
+    "imageUrl": "https://images.unsplash.com/photo-1616928231359-fc8b7e244c3b",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Tag Heuer Aquaracer"
+  },
+  {
+    "name": "Breitling Superocean",
+    "description": "Rotating dive bezel, Super-LumiNova markers",
+    "priceCents": 520000,
+    "sku": "watch-breitling-superocean",
+    "longDescription": "First introduced in 1957 for professional divers, the Superocean pairs a rotating dive bezel with bold, Super-LumiNova-filled markers for readability in the deep. Its playful colours and sturdy build make it a confident, characterful everyday watch.",
+    "imageUrl": "https://images.unsplash.com/photo-1523170335258-f5ed11844a49",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Breitling Superocean"
+  },
+  {
+    "name": "Breitling Chronomat",
+    "description": "Rouleaux-bracelet pilot's chronograph",
+    "priceCents": 780000,
+    "sku": "watch-breitling-chronomat",
+    "longDescription": "The Chronomat first appeared in 1984 as a pilot's chronograph, and its signature rouleaux bracelet and rider tabs on the bezel give it a distinctly eighties confidence. Robust and sporty, it is Breitling's all-purpose chronograph.",
+    "imageUrl": "https://images.unsplash.com/photo-1759701547315-cc8b7f2100f3",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Breitling Chronomat"
+  },
+  {
+    "name": "IWC Pilot's Watch Mark XX",
+    "description": "Clean aviation dial, soft-iron inner case",
+    "priceCents": 620000,
+    "sku": "watch-iwc-pilots-mark-xx",
+    "longDescription": "Descended from the military navigation watches of the 1940s, the Mark XX keeps the formula pure: a black dial, large Arabic numerals and a triangle at twelve. A soft-iron inner case protects the movement from magnetism, making it a tool watch in the truest sense.",
+    "imageUrl": "https://images.unsplash.com/photo-1786196168672-120f096fa5c0",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the IWC Pilot's Watch Mark XX"
+  },
+  {
+    "name": "IWC Ingenieur",
+    "description": "Integrated-bracelet engineering icon",
+    "priceCents": 980000,
+    "sku": "watch-iwc-ingenieur",
+    "longDescription": "Created in the 1950s for engineers and scientists working near strong magnetic fields, the Ingenieur gained its integrated bracelet and screwed bezel in a Gérald Genta redesign in 1976. Today it blends technical credibility with refined sports-watch style.",
+    "imageUrl": "https://images.unsplash.com/photo-1622434641406-a158123450f9",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the IWC Ingenieur"
+  },
+  {
+    "name": "Cartier Tank",
+    "description": "Rectangular case, Roman numeral dial",
+    "priceCents": 680000,
+    "sku": "watch-cartier-tank",
+    "longDescription": "Inspired by the silhouette of First World War tanks, the Tank debuted in 1917 and became one of the most enduring designs in watchmaking. Its rectangular case, Roman numerals and blued sword hands are pure Cartier elegance.",
+    "imageUrl": "https://images.unsplash.com/photo-1758815105440-bda626bff35a",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Cartier Tank"
+  },
+  {
+    "name": "Cartier Ballon Bleu",
+    "description": "Curved case with guarded crown",
+    "priceCents": 750000,
+    "sku": "watch-cartier-ballon-bleu",
+    "longDescription": "The Ballon Bleu's gently curved round case seems to float on the wrist, while a blue cabochon sits inside the arch that guards its crown. Soft, sculptural and unmistakably Cartier, it is a modern classic since its launch in 2007.",
+    "imageUrl": "https://images.unsplash.com/photo-1639006570490-79c0c53f1080",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Cartier Ballon Bleu"
+  },
+  {
+    "name": "Jaeger-LeCoultre Master Control",
+    "description": "Three-hand dress watch, in-house caliber",
+    "priceCents": 920000,
+    "sku": "watch-jlc-master-control",
+    "longDescription": "The Master Control is Jaeger-LeCoultre's essential round watch: a clean three-hand dial, a finely finished case and an in-house automatic movement tested well beyond typical standards. It is classic watchmaking without compromise or excess.",
+    "imageUrl": "https://images.unsplash.com/photo-1582150264904-e0bea5ef0ad1",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Jaeger-LeCoultre Master Control"
+  },
+  {
+    "name": "Jaeger-LeCoultre Polaris",
+    "description": "Vintage-inspired dive watch",
+    "priceCents": 1050000,
+    "sku": "watch-jlc-polaris",
+    "longDescription": "The Polaris draws on the 1968 Memovox Polaris, a dive watch with a built-in alarm. The modern collection keeps its vintage spirit with an internal rotating bezel and layered dial, offering a sporty watch with real horological heritage.",
+    "imageUrl": "https://images.unsplash.com/photo-1542816340-4d3de5047cfd",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Jaeger-LeCoultre Polaris"
+  },
+  {
+    "name": "Vacheron Constantin Patrimony",
+    "description": "Minimalist dress watch, Geneva hallmark",
+    "priceCents": 2600000,
+    "sku": "watch-vc-patrimony",
+    "longDescription": "The Patrimony is Vacheron Constantin's tribute to minimalism: a slim round case, a gently domed dial and a pared-back set of indices. Movement finishing worthy of the Geneva hallmark makes its quiet elegance a mark of true connoisseurship.",
+    "imageUrl": "https://images.unsplash.com/photo-1689287428096-7e1dcc705a5c",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Vacheron Constantin Patrimony"
+  },
+  {
+    "name": "Vacheron Constantin Fiftysix",
+    "description": "Octagonal bezel, self-winding movement",
+    "priceCents": 1950000,
+    "sku": "watch-vc-fiftysix",
+    "longDescription": "Inspired by a 1956 reference whose lugs echoed the Maltese cross, the Fiftysix brings Vacheron Constantin's craftsmanship to a more accessible, everyday line. A self-winding movement visible through the caseback completes this relaxed, vintage-tinged design.",
+    "imageUrl": "https://images.unsplash.com/photo-1617317376997-8748e6862c01",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Vacheron Constantin Fiftysix"
+  },
+  {
+    "name": "Panerai Luminor",
+    "description": "Cushion case, patented crown-protecting bridge",
+    "priceCents": 850000,
+    "sku": "watch-panerai-luminor",
+    "longDescription": "Developed from instruments made for Italian naval commandos, the Luminor's cushion case and patented crown-protecting bridge are built for water resistance and toughness. Its big, legible dial makes it one of the most recognisable tool watches in the world.",
+    "imageUrl": "https://images.unsplash.com/photo-1590736969955-71cc94801759",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Panerai Luminor"
+  },
+  {
+    "name": "Panerai Radiomir",
+    "description": "Wire-lug case, vintage cushion silhouette",
+    "priceCents": 790000,
+    "sku": "watch-panerai-radiomir",
+    "longDescription": "The Radiomir is Panerai's original design from the 1930s, with a cushion case, wire lugs and the radium-based luminous paint that gave it its name. Today's versions keep the vintage silhouette that made it a cult favourite among collectors.",
+    "imageUrl": "https://images.unsplash.com/photo-1696688713460-de12ac76ebc6",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Panerai Radiomir"
+  },
+  {
+    "name": "Hublot Big Bang",
+    "description": "Fusion of materials, exposed chronograph movement",
+    "priceCents": 1450000,
+    "sku": "watch-hublot-big-bang",
+    "longDescription": "Launched in 2005, the Big Bang built its reputation on the art of fusion, combining materials such as ceramic, rubber, carbon and gold in a single case. Its bold, layered architecture and visible chronograph mechanics make it a statement of modern luxury.",
+    "imageUrl": "https://images.unsplash.com/photo-1708247804802-6851ddd47234",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Hublot Big Bang"
+  },
+  {
+    "name": "Hublot Classic Fusion",
+    "description": "Slim case, interchangeable strap system",
+    "priceCents": 960000,
+    "sku": "watch-hublot-classic-fusion",
+    "longDescription": "The Classic Fusion distils Hublot's porthole-inspired design into a slimmer, cleaner watch. A one-click strap system makes swapping looks effortless, giving it the versatility to move from casual to formal in moments.",
+    "imageUrl": "https://images.unsplash.com/photo-1541778480-fc1752bbc2a9",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Hublot Classic Fusion"
+  },
+  {
+    "name": "Zenith Chronomaster",
+    "description": "High-frequency El Primero chronograph",
+    "priceCents": 920000,
+    "sku": "watch-zenith-chronomaster",
+    "longDescription": "The Chronomaster is home to Zenith's legendary El Primero, one of the first automatic chronograph movements when it appeared in 1969. Its high-frequency beat enables timing to a tenth of a second, celebrated by the iconic tri-colour sub-dials.",
+    "imageUrl": "https://images.unsplash.com/photo-1751437774882-deeea4352018",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Zenith Chronomaster"
+  },
+  {
+    "name": "Zenith Defy",
+    "description": "Skeletonized futuristic sports watch",
+    "priceCents": 870000,
+    "sku": "watch-zenith-defy",
+    "longDescription": "The Defy is Zenith's laboratory for the future, featuring openworked dials that reveal high-frequency movements and modern materials. Angular, technical and unapologetically contemporary, it is for those who want to see the machine at work.",
+    "imageUrl": "https://images.unsplash.com/photo-1639736922209-793b59a41572",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Zenith Defy"
+  },
+  {
+    "name": "Breguet Classique",
+    "description": "Guilloche dial, coin-edge case",
+    "priceCents": 2850000,
+    "sku": "watch-breguet-classique",
+    "longDescription": "The Classique distils over two centuries of Breguet heritage: a hand-guilloché dial, slim coin-edge case and the brand's signature pomme hands. Its refined, almost architectural elegance makes it one of the most quietly beautiful dress watches available.",
+    "imageUrl": "https://images.unsplash.com/photo-1684766288396-1fd5c7d92112",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Breguet Classique"
+  },
+  {
+    "name": "Breguet Marine",
+    "description": "Fluted bezel, nautical heritage",
+    "priceCents": 1750000,
+    "sku": "watch-breguet-marine",
+    "longDescription": "Inspired by Abraham-Louis Breguet's role as chronometer-maker to the French Navy, the Marine pairs a sporty case with fine guilloché work and nautical details. It brings old-world craftsmanship to a watch made for an active life.",
+    "imageUrl": "https://images.unsplash.com/photo-1542496658-e33a6d0d50f6",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Breguet Marine"
+  },
+  {
+    "name": "Longines Master Collection",
+    "description": "Moonphase dress watch, railway dial",
+    "priceCents": 480000,
+    "sku": "watch-longines-master-collection",
+    "longDescription": "The Master Collection showcases Longines' classical watchmaking, with refined dials, a moonphase on select models and a railway-track minute ring. It offers traditional elegance and genuine complications at a remarkably approachable price.",
+    "imageUrl": "https://images.unsplash.com/photo-1778854096917-645bd11fdf2c",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Longines Master Collection"
+  },
+  {
+    "name": "Longines Spirit",
+    "description": "Pilot-inspired chronometer, brushed steel case",
+    "priceCents": 520000,
+    "sku": "watch-longines-spirit",
+    "longDescription": "The Spirit honours the aviation pioneers who relied on Longines instruments. A COSC-certified chronometer movement, legible dial and robust brushed steel case make it a capable, adventurous everyday watch with history behind it.",
+    "imageUrl": "https://images.unsplash.com/photo-1547996160-81dfa63595aa",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Longines Spirit"
+  },
+  {
+    "name": "Tudor Black Bay",
+    "description": "Snowflake hands, heritage dive watch",
+    "priceCents": 430000,
+    "sku": "watch-tudor-black-bay",
+    "longDescription": "The Black Bay revives Tudor's heritage dive watches, featuring the angular 'snowflake' hands first used on 1960s military models. With in-house movements and vintage-inspired proportions, it has become one of the most popular dive watches of the decade.",
+    "imageUrl": "https://images.unsplash.com/photo-1522312346375-d1a52e2b99b3",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Tudor Black Bay"
+  },
+  {
+    "name": "Tudor Pelagos",
+    "description": "Titanium dive watch, helium escape valve",
+    "priceCents": 470000,
+    "sku": "watch-tudor-pelagos",
+    "longDescription": "The Pelagos is Tudor's no-nonsense professional diver, built from lightweight titanium with a helium escape valve and a self-adjusting clasp for use over a wetsuit. Highly legible and exceptionally capable, it is a serious tool for serious water.",
+    "imageUrl": "https://images.unsplash.com/photo-1524592094714-0f0654e20314",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Tudor Pelagos"
+  },
+  {
+    "name": "Grand Seiko Snowflake",
+    "description": "Textured dial inspired by fresh snow",
+    "priceCents": 580000,
+    "sku": "watch-grandseiko-snowflake",
+    "longDescription": "The Snowflake's textured white dial evokes the snow-covered landscape around the Shinshu studio where it is made. Paired with a lightweight titanium case and Grand Seiko's Spring Drive movement, it is one of modern watchmaking's most celebrated designs.",
+    "imageUrl": "https://images.unsplash.com/photo-1619946928632-abefa12506e2",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Grand Seiko Snowflake"
+  },
+  {
+    "name": "Grand Seiko Spring Drive",
+    "description": "Glide-motion seconds hand, zaratsu polishing",
+    "priceCents": 720000,
+    "sku": "watch-grandseiko-spring-drive",
+    "longDescription": "Spring Drive combines a mainspring with an electronic regulator, so the seconds hand glides in a perfectly smooth sweep. Combined with Grand Seiko's zaratsu polishing, which produces distortion-free mirror surfaces, it is a uniquely Japanese approach to precision.",
+    "imageUrl": "https://images.unsplash.com/photo-1557531365-e8b22d93dbd0",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Grand Seiko Spring Drive"
+  },
+  {
+    "name": "Oris Aquis",
+    "description": "Rotating bezel, 300m dive rating",
+    "priceCents": 450000,
+    "sku": "watch-oris-aquis",
+    "longDescription": "The Aquis is Oris's modern diver, with a sculpted case, integrated lugs and water resistance to 300 metres. Excellent legibility and a robust build make it a confident everyday choice from one of Switzerland's few remaining independent watchmakers.",
+    "imageUrl": "https://images.unsplash.com/photo-1703505841379-2f863b201212",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Oris Aquis"
+  },
+  {
+    "name": "Oris Big Crown",
+    "description": "Pilot's watch heritage, oversized crown",
+    "priceCents": 440000,
+    "sku": "watch-oris-big-crown",
+    "longDescription": "The Big Crown dates back to 1938, when its oversized crown let pilots wind and set the watch while wearing gloves. Its pointer-date hand and vintage charm make it one of the most characterful pilot's watches around.",
+    "imageUrl": "https://images.unsplash.com/photo-1691865179028-1729b766a5cd",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Oris Big Crown"
+  },
+  {
+    "name": "Montblanc 1858",
+    "description": "Vintage military styling, bronze case option",
+    "priceCents": 510000,
+    "sku": "watch-montblanc-1858",
+    "longDescription": "The 1858 collection draws on the heritage of Minerva, a historic Swiss workshop known for military and mountaineering chronographs. Bronze cases on some models and vintage cathedral hands give it an adventurous, outdoorsy character.",
+    "imageUrl": "https://images.unsplash.com/photo-1584378687113-8739c327634c",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Montblanc 1858"
+  },
+  {
+    "name": "Montblanc Star Legacy",
+    "description": "Classic round case, railway-track minute ring",
+    "priceCents": 530000,
+    "sku": "watch-montblanc-star-legacy",
+    "longDescription": "The Star Legacy celebrates the classical watchmaking of the early twentieth century, with an elegant round case, rich dial decoration and a railway-track minute ring. It is a refined dress watch with an air of romance.",
+    "imageUrl": "https://images.unsplash.com/photo-1548169874-53e85f753f1e",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Montblanc Star Legacy"
+  },
+  {
+    "name": "Chopard Mille Miglia",
+    "description": "Racing chronograph, tachymeter bezel",
+    "priceCents": 680000,
+    "sku": "watch-chopard-mille-miglia",
+    "longDescription": "Chopard has partnered with the Mille Miglia classic car race since 1988, and the watch that bears its name captures that passion. A tachymeter bezel, racing-inspired dial and, on some models, a strap textured like vintage tyres make it a driver's chronograph.",
+    "imageUrl": "https://images.unsplash.com/photo-1577993944451-f8618a835822",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Chopard Mille Miglia"
+  },
+  {
+    "name": "Chopard L.U.C",
+    "description": "In-house movement, Geneva Seal dress watch",
+    "priceCents": 1450000,
+    "sku": "watch-chopard-luc",
+    "longDescription": "The L.U.C collection is Chopard's showcase of haute horlogerie, powered by in-house movements, some bearing the prestigious Geneva Seal. Refined finishing and classical proportions make it a connoisseur's dress watch.",
+    "imageUrl": "https://images.unsplash.com/photo-1595923533867-ff8a01335ff9",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Chopard L.U.C"
+  },
+  {
+    "name": "Piaget Polo",
+    "description": "Integrated bracelet, slim sports case",
+    "priceCents": 1250000,
+    "sku": "watch-piaget-polo",
+    "longDescription": "First launched in 1979 as a symbol of glamour, the Polo was reinvented as a slim, steel luxury sports watch with an integrated bracelet. Its alternating polished and brushed surfaces give it a quietly distinctive look.",
+    "imageUrl": "https://images.unsplash.com/photo-1539874754764-5a96559165b0",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Piaget Polo"
+  },
+  {
+    "name": "Piaget Altiplano",
+    "description": "Ultra-thin dress watch",
+    "priceCents": 1150000,
+    "sku": "watch-piaget-altiplano",
+    "longDescription": "Piaget has built some of the thinnest watches in the world, and the Altiplano is its showcase. With an ultra-slim case and a minimalist dial, it slips effortlessly under a cuff and represents the height of refined restraint.",
+    "imageUrl": "https://images.unsplash.com/photo-1587836374828-4dbafa94cf0e",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Piaget Altiplano"
+  },
+  {
+    "name": "Girard-Perregaux Laureato",
+    "description": "Octagonal bezel, integrated bracelet",
+    "priceCents": 980000,
+    "sku": "watch-gp-laureato",
+    "longDescription": "First presented in 1975, the Laureato pairs an octagonal bezel with an integrated bracelet and a hobnail-patterned dial. It is Girard-Perregaux's quietly confident entry into the luxury sports watch category, with real seventies heritage.",
+    "imageUrl": "https://images.unsplash.com/photo-1573261821759-fdd1b36d9ca5",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Girard-Perregaux Laureato"
+  },
+  {
+    "name": "Girard-Perregaux 1966",
+    "description": "Classic round case, slim profile",
+    "priceCents": 720000,
+    "sku": "watch-gp-1966",
+    "longDescription": "The 1966 collection pays tribute to Girard-Perregaux's mid-century dress watches. A slim round case, clean dial and refined proportions make it a timeless choice for those who appreciate classical simplicity.",
+    "imageUrl": "https://images.unsplash.com/photo-1609684963134-b70db0a3c8fe",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Girard-Perregaux 1966"
+  },
+  {
+    "name": "Baume & Mercier Clifton",
+    "description": "Vintage-inspired dress watch",
+    "priceCents": 460000,
+    "sku": "watch-baumemercier-clifton",
+    "longDescription": "The Clifton draws on Baume & Mercier's archive of 1950s dress watches, with domed crystals, slim indices and gently curved lugs. It offers traditional elegance and Swiss craftsmanship at an approachable price.",
+    "imageUrl": "https://images.unsplash.com/photo-1612817159623-0399784fd0ce",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Baume & Mercier Clifton"
+  },
+  {
+    "name": "Baume & Mercier Riviera",
+    "description": "Cushion case sports watch",
+    "priceCents": 500000,
+    "sku": "watch-baumemercier-riviera",
+    "longDescription": "First launched in 1973, the Riviera's twelve-sided bezel and integrated bracelet capture the spirit of seventies sports watches. Its modern revival adds contemporary materials while keeping its distinctive, sunny character.",
+    "imageUrl": "https://images.unsplash.com/photo-1611243705491-71487c2ed137",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Baume & Mercier Riviera"
+  },
+  {
+    "name": "Bell & Ross BR 03",
+    "description": "Square aviation-instrument case",
+    "priceCents": 480000,
+    "sku": "watch-bellross-br03",
+    "longDescription": "Directly inspired by aircraft cockpit instruments, the BR 03 is defined by its square case and highly legible round dial. Bold, functional and immediately recognisable, it brings the precision of the flight deck to the wrist.",
+    "imageUrl": "https://images.unsplash.com/photo-1633869699811-cd4f63049b36",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Bell & Ross BR 03"
+  },
+  {
+    "name": "Bell & Ross BR V2",
+    "description": "Round pilot's chronograph",
+    "priceCents": 560000,
+    "sku": "watch-bellross-brv2",
+    "longDescription": "The BR V2 brings Bell & Ross's aviation codes to a round case with vintage inspiration. A legible chronograph dial and robust build make it a versatile pilot's watch that leans toward classic rather than military style.",
+    "imageUrl": "https://images.unsplash.com/photo-1619976442556-210d9a914669",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Bell & Ross BR V2"
+  },
+  {
+    "name": "Bulgari Octo Finissimo",
+    "description": "Faceted ultra-thin case",
+    "priceCents": 1650000,
+    "sku": "watch-bulgari-octo-finissimo",
+    "longDescription": "The Octo Finissimo has repeatedly set records for the thinnest watches ever made. Its faceted octagonal case and integrated bracelet combine Italian design with Swiss watchmaking in a piece that feels almost weightless on the wrist.",
+    "imageUrl": "https://images.unsplash.com/photo-1585477078060-d06978689e34",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Bulgari Octo Finissimo"
+  },
+  {
+    "name": "Bulgari Serpenti",
+    "description": "Coiled bracelet-case dress watch",
+    "priceCents": 1350000,
+    "sku": "watch-bulgari-serpenti",
+    "longDescription": "The Serpenti takes its form from the snake, a symbol of seduction and wisdom, with a case and bracelet that coil around the wrist. A blend of jewellery and watchmaking, it is one of Bulgari's most iconic and daring designs.",
+    "imageUrl": "https://images.unsplash.com/photo-1625139109729-3611f838306d",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Bulgari Serpenti"
+  },
+  {
+    "name": "Franck Muller Vanguard",
+    "description": "Curved tonneau case, bold numerals",
+    "priceCents": 1250000,
+    "sku": "watch-franckmuller-vanguard",
+    "longDescription": "The Vanguard brings a sporty edge to Franck Muller's signature curved tonneau case. Bold, oversized numerals and a confident silhouette make it a watch for those who prefer to stand out rather than blend in.",
+    "imageUrl": "https://images.unsplash.com/photo-1620625515032-6ed0c1790c75",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Franck Muller Vanguard"
+  },
+  {
+    "name": "Franck Muller Casablanca",
+    "description": "Art Deco tonneau dress watch",
+    "priceCents": 1150000,
+    "sku": "watch-franckmuller-casablanca",
+    "longDescription": "The Casablanca's curved tonneau case and Art Deco-style numerals capture the glamour of the 1940s. Elegant and characterful, it is one of Franck Muller's most recognisable dress watches.",
+    "imageUrl": "https://images.unsplash.com/photo-1524805444758-089113d48a6d",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Franck Muller Casablanca"
+  },
+  {
+    "name": "Ulysse Nardin Marine",
+    "description": "Nautical chronometer heritage",
+    "priceCents": 980000,
+    "sku": "watch-ulyssenardin-marine",
+    "longDescription": "Ulysse Nardin built its reputation on marine chronometers used by navies around the world. The Marine collection carries that legacy forward with chronometer-grade precision and classic nautical details in a refined case.",
+    "imageUrl": "https://images.unsplash.com/photo-1782065096230-14fe87c173a3",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Ulysse Nardin Marine"
+  },
+  {
+    "name": "Ulysse Nardin Diver",
+    "description": "Rotating bezel, lume-filled dial",
+    "priceCents": 720000,
+    "sku": "watch-ulyssenardin-diver",
+    "longDescription": "The Diver is Ulysse Nardin's professional dive watch, featuring a rotating bezel, highly luminous dial and solid water resistance. Robust and sporty, it is built to be worn hard, in and out of the water.",
+    "imageUrl": "https://images.unsplash.com/photo-1612817159949-195b6eb9e31a",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Ulysse Nardin Diver"
+  },
+  {
+    "name": "A. Lange & Sohne Saxonia",
+    "description": "Outsized date, German dress watch",
+    "priceCents": 2650000,
+    "sku": "watch-alange-saxonia",
+    "longDescription": "The Saxonia is A. Lange & Söhne's purest expression of German watchmaking, with clean lines and, on some models, the brand's signature outsize date. Exceptional movement finishing visible through the caseback rewards a closer look.",
+    "imageUrl": "https://images.unsplash.com/photo-1533139502658-0198f920d8e8",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the A. Lange & Sohne Saxonia"
+  },
+  {
+    "name": "A. Lange & Sohne 1815",
+    "description": "Classic railway-track dial",
+    "priceCents": 2450000,
+    "sku": "watch-alange-1815",
+    "longDescription": "Named after the birth year of founder Ferdinand Adolph Lange, the 1815 collection features a railway-track minute ring and Arabic numerals inspired by historic pocket watches. It is a refined classic from one of the great German manufactures.",
+    "imageUrl": "https://images.unsplash.com/photo-1587925358603-c2eea5305bbc",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the A. Lange & Sohne 1815"
+  },
+  {
+    "name": "Blancpain Fifty Fathoms",
+    "description": "Pioneering modern dive watch",
+    "priceCents": 1850000,
+    "sku": "watch-blancpain-fifty-fathoms",
+    "longDescription": "Introduced in 1953 and adopted by naval combat divers, the Fifty Fathoms helped define the modern dive watch. Its unidirectional bezel and highly legible dial remain the core of a collection with genuine military pedigree.",
+    "imageUrl": "https://images.unsplash.com/photo-1629581678313-36cf745a9af9",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Blancpain Fifty Fathoms"
+  },
+  {
+    "name": "Blancpain Villeret",
+    "description": "Ultra-slim complication dress watch",
+    "priceCents": 2150000,
+    "sku": "watch-blancpain-villeret",
+    "longDescription": "Named after the village where Blancpain was founded in 1735, the Villeret collection embodies classical elegance. Slim double-stepped cases and refined dials house some of the brand's most complex and finely crafted movements.",
+    "imageUrl": "https://images.unsplash.com/photo-1461141346587-763ab02bced9",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Blancpain Villeret"
+  },
+  {
+    "name": "Glashutte Original Senator",
+    "description": "German precision dress watch",
+    "priceCents": 1450000,
+    "sku": "watch-glashutte-senator",
+    "longDescription": "The Senator is Glashütte Original's classic dress watch, with Roman numerals, a railway-track minute ring and a richly finished in-house movement. It represents the traditions of the Saxon watchmaking town with dignified simplicity.",
+    "imageUrl": "https://images.unsplash.com/photo-1614703418052-d5b893d495bc",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Glashutte Original Senator"
+  },
+  {
+    "name": "Glashutte Original PanoMatic",
+    "description": "Off-center panorama date display",
+    "priceCents": 1650000,
+    "sku": "watch-glashutte-panomatic",
+    "longDescription": "The PanoMatic collection is defined by its off-centre display, with the panorama date and asymmetrical layout that have become Glashütte Original's signature. It is a distinctive watch for those who appreciate design with a technical twist.",
+    "imageUrl": "https://images.unsplash.com/photo-1495856458515-0637185db551",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Glashutte Original PanoMatic"
+  },
+  {
+    "name": "H. Moser & Cie Pioneer",
+    "description": "Fume dial, minimalist dress watch",
+    "priceCents": 1250000,
+    "sku": "watch-moser-pioneer",
+    "longDescription": "The Pioneer brings H. Moser & Cie's famous fumé dials, which fade from bright centre to dark edges, to a robust sports case. It combines independent haute horlogerie with genuine everyday durability.",
+    "imageUrl": "https://images.unsplash.com/photo-1578998323870-83a9a3d609e5",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the H. Moser & Cie Pioneer"
+  },
+  {
+    "name": "H. Moser & Cie Endeavour",
+    "description": "Hand-wound, no-logo dial philosophy",
+    "priceCents": 1150000,
+    "sku": "watch-moser-endeavour",
+    "longDescription": "The Endeavour reflects H. Moser & Cie's minimalist philosophy, sometimes going so far as to remove the logo entirely from the dial. Exquisite fumé dials and hand-wound movements make it pure, distilled watchmaking.",
+    "imageUrl": "https://images.unsplash.com/photo-1507679622673-989605832e3d",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the H. Moser & Cie Endeavour"
+  },
+  {
+    "name": "Nomos Glashutte Tangente",
+    "description": "Bauhaus-inspired minimalist dial",
+    "priceCents": 480000,
+    "sku": "watch-nomos-tangente",
+    "longDescription": "The Tangente distils Bauhaus design into a slim case and a crisp white dial with slender blued hands. Made in Glashütte with an in-house hand-wound movement, it is quiet, honest watchmaking for anyone who prefers restraint to ornament.",
+    "imageUrl": "https://images.unsplash.com/photo-1617625802912-cde586faf331",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Nomos Glashutte Tangente"
+  },
+  {
+    "name": "Nomos Glashutte Club",
+    "description": "Sporty round case, clean dial",
+    "priceCents": 450000,
+    "sku": "watch-nomos-club",
+    "longDescription": "The Club is Nomos's sporty, youthful watch, with a robust round case, good water resistance and a clean, playful dial. It brings the brand's Bauhaus-inspired design to a watch made for everyday adventures.",
+    "imageUrl": "https://images.unsplash.com/photo-1623998021661-dc7555b2213d",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Nomos Glashutte Club"
+  },
+  {
+    "name": "Rado True",
+    "description": "High-tech ceramic case construction",
+    "priceCents": 430000,
+    "sku": "watch-rado-true",
+    "longDescription": "The True showcases Rado's mastery of high-tech ceramic, a material that is scratch-resistant, lightweight and comfortable against the skin. Its seamless monobloc construction gives it a sleek, modern look that resists the wear of daily life.",
+    "imageUrl": "https://images.unsplash.com/photo-1619976491498-f2dadb25fb3b",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Rado True"
+  },
+  {
+    "name": "Rado Captain Cook",
+    "description": "Vintage dive watch reissue",
+    "priceCents": 460000,
+    "sku": "watch-rado-captain-cook",
+    "longDescription": "The Captain Cook revives Rado's 1962 dive watch, with a rotating bezel, distinctive arrow hand and the signature moving anchor emblem on the dial. It is a charming vintage reissue with modern reliability.",
+    "imageUrl": "https://images.unsplash.com/photo-1619134778706-7015533a6150",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Rado Captain Cook"
+  },
+  {
+    "name": "Sinn 556",
+    "description": "Tool-watch simplicity, tegimented steel",
+    "priceCents": 440000,
+    "sku": "watch-sinn-556",
+    "longDescription": "The 556 embodies Sinn's no-nonsense approach: a clean, highly legible dial, a robust steel case and proven automatic movement. Its value and simplicity have made it a firm favourite among those who want a dependable tool watch.",
+    "imageUrl": "https://images.unsplash.com/photo-1684573573596-38d19a0c0776",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Sinn 556"
+  },
+  {
+    "name": "Sinn 104",
+    "description": "Pilot's chronograph, oil-filled models available",
+    "priceCents": 470000,
+    "sku": "watch-sinn-104",
+    "longDescription": "The 104 is a pilot's watch with a rotating bezel, day-date display and excellent legibility. Built in Frankfurt with Sinn's typical attention to function, it offers serious capability at an honest price.",
+    "imageUrl": "https://images.unsplash.com/photo-1623998021450-85c29c644e0d",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Sinn 104"
+  },
+  {
+    "name": "Zodiac Super Sea Wolf",
+    "description": "Compressor-case dive watch heritage",
+    "priceCents": 450000,
+    "sku": "watch-zodiac-super-sea-wolf",
+    "longDescription": "First launched in 1953, the Sea Wolf was one of the first purpose-built dive watches available to the public. The Super Sea Wolf continues that heritage with a compressor case, bold colours and a distinctly retro character.",
+    "imageUrl": "https://images.unsplash.com/photo-1579543768549-96d37c1df78f",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Zodiac Super Sea Wolf"
+  },
+  {
+    "name": "Zodiac Olympos",
+    "description": "Integrated-bracelet sports watch",
+    "priceCents": 470000,
+    "sku": "watch-zodiac-olympos",
+    "longDescription": "The Olympos revives a distinctive 1960s Zodiac design, with a sculpted, integrated case shape that stands apart from conventional round watches. Playful and characterful, it is a mid-century design for modern wrists.",
+    "imageUrl": "https://images.unsplash.com/photo-1616928231359-fc8b7e244c3b",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Zodiac Olympos"
+  },
+  {
+    "name": "Movado Museum",
+    "description": "Dot dial designed by Nathan George Horwitt",
+    "priceCents": 440000,
+    "sku": "watch-movado-museum",
+    "longDescription": "The Museum dial, designed by Nathan George Horwitt in 1947, features only a single dot at twelve, representing the sun at high noon. Its minimalist design was famously added to the collection of the Museum of Modern Art.",
+    "imageUrl": "https://images.unsplash.com/photo-1523170335258-f5ed11844a49",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Movado Museum"
+  },
+  {
+    "name": "Movado Bold",
+    "description": "Minimalist sunray dial, bold case",
+    "priceCents": 430000,
+    "sku": "watch-movado-bold",
+    "longDescription": "The Bold takes Movado's minimalist heritage into contemporary territory, with a clean sunray dial, bold case and a modern, fashion-forward character. It is a statement of simplicity for everyday wear.",
+    "imageUrl": "https://images.unsplash.com/photo-1759701547315-cc8b7f2100f3",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Movado Bold"
+  },
+  {
+    "name": "Frederique Constant Classics",
+    "description": "Heart-beat open dial dress watch",
+    "priceCents": 450000,
+    "sku": "watch-frederiqueconstant-classics",
+    "longDescription": "The Classics collection is known for the heart-beat aperture that reveals the balance wheel in motion on the dial. Classic Swiss design and genuine mechanical character make it a superb entry point into fine watchmaking.",
+    "imageUrl": "https://images.unsplash.com/photo-1786196168672-120f096fa5c0",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Frederique Constant Classics"
+  },
+  {
+    "name": "Frederique Constant Highlife",
+    "description": "Integrated-bracelet sports watch",
+    "priceCents": 470000,
+    "sku": "watch-frederiqueconstant-highlife",
+    "longDescription": "The Highlife revives a 1999 Frederique Constant design, with an integrated bracelet, globe-patterned dial and quick-change straps. It brings the luxury sports watch look to a more approachable price point.",
+    "imageUrl": "https://images.unsplash.com/photo-1622434641406-a158123450f9",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Frederique Constant Highlife"
+  },
+  {
+    "name": "Alpina Alpiner",
+    "description": "Mountaineering-inspired field watch",
+    "priceCents": 440000,
+    "sku": "watch-alpina-alpiner",
+    "longDescription": "Alpina has a long history of making robust watches for mountaineers, and the Alpiner carries that adventurous heritage. Shock-resistant construction and good legibility make it a capable, practical companion for outdoor life.",
+    "imageUrl": "https://images.unsplash.com/photo-1758815105440-bda626bff35a",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Alpina Alpiner"
+  },
+  {
+    "name": "Alpina Startimer",
+    "description": "Pilot's watch, oversized crown",
+    "priceCents": 450000,
+    "sku": "watch-alpina-startimer",
+    "longDescription": "The Startimer draws on Alpina's history of supplying instruments to aviators, with an oversized crown and a highly legible dial. It is a practical pilot's watch that combines heritage with everyday usability.",
+    "imageUrl": "https://images.unsplash.com/photo-1639006570490-79c0c53f1080",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Alpina Startimer"
+  },
+  {
+    "name": "Eberhard & Co Scafograf",
+    "description": "Vintage dive watch reissue",
+    "priceCents": 460000,
+    "sku": "watch-eberhard-scafograf",
+    "longDescription": "The Scafograf revives Eberhard & Co.'s mid-century dive watches, with a rotating bezel, bold lumed markers and a robust case. It is a characterful reissue that brings vintage dive-watch charm to the modern wrist.",
+    "imageUrl": "https://images.unsplash.com/photo-1582150264904-e0bea5ef0ad1",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Eberhard & Co Scafograf"
+  },
+  {
+    "name": "Eberhard & Co Extra-fort",
+    "description": "Chronograph with railway minute track",
+    "priceCents": 480000,
+    "sku": "watch-eberhard-extrafort",
+    "longDescription": "The Extra-fort is Eberhard & Co.'s classic chronograph, with a railway-track minute ring and refined proportions that recall its mid-century origins. It is an elegant everyday chronograph with real heritage.",
+    "imageUrl": "https://images.unsplash.com/photo-1542816340-4d3de5047cfd",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Eberhard & Co Extra-fort"
+  },
+  {
+    "name": "Perrelet Turbine",
+    "description": "Rotating turbine rotor visible on dial",
+    "priceCents": 500000,
+    "sku": "watch-perrelet-turbine",
+    "longDescription": "The Turbine's dial features a visible rotor with turbine blades that spin with every movement of the wrist. It is a hypnotic, playful take on the automatic watch and one of the most distinctive designs in contemporary watchmaking.",
+    "imageUrl": "https://images.unsplash.com/photo-1689287428096-7e1dcc705a5c",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Perrelet Turbine"
+  },
+  {
+    "name": "Perrelet First Class",
+    "description": "Skeletonized aviation-inspired case",
+    "priceCents": 520000,
+    "sku": "watch-perrelet-first-class",
+    "longDescription": "The First Class showcases Perrelet's pioneering self-winding heritage, with skeletonised dials and visible double rotors on select models. It is a refined dress watch for those who love seeing the mechanics in motion.",
+    "imageUrl": "https://images.unsplash.com/photo-1617317376997-8748e6862c01",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Perrelet First Class"
+  },
+  {
+    "name": "Corum Admiral",
+    "description": "Nautical flag motifs, pennant-shaped indices",
+    "priceCents": 490000,
+    "sku": "watch-corum-admiral",
+    "longDescription": "The Admiral's twelve-sided case and nautical pennant flags in place of hour markers make it one of the most recognisable designs in Swiss watchmaking. It is a bold, sea-inspired sports watch with strong personality.",
+    "imageUrl": "https://images.unsplash.com/photo-1590736969955-71cc94801759",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Corum Admiral"
+  },
+  {
+    "name": "Corum Bubble",
+    "description": "Oversized domed crystal case",
+    "priceCents": 460000,
+    "sku": "watch-corum-bubble",
+    "longDescription": "The Bubble's dramatically domed sapphire crystal magnifies the dial and creates a playful, almost cartoonish look. First launched in 2000, it remains one of the most irreverent and joyful watches of its era.",
+    "imageUrl": "https://images.unsplash.com/photo-1696688713460-de12ac76ebc6",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Corum Bubble"
+  },
+  {
+    "name": "Chronoswiss Regulator",
+    "description": "Separated hour and minute sub-dials",
+    "priceCents": 530000,
+    "sku": "watch-chronoswiss-regulator",
+    "longDescription": "The Regulator takes inspiration from the precision clocks once used in observatories, separating the hours, minutes and seconds onto individual displays. Its distinctive dial and classic finishing make it a true conversation piece.",
+    "imageUrl": "https://images.unsplash.com/photo-1708247804802-6851ddd47234",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Chronoswiss Regulator"
+  },
+  {
+    "name": "Chronoswiss Timemaster",
+    "description": "Fluted bezel, screw-down crown",
+    "priceCents": 500000,
+    "sku": "watch-chronoswiss-timemaster",
+    "longDescription": "The Timemaster is Chronoswiss's robust, adventure-ready watch, with an oversized onion crown, fluted bezel and excellent legibility. Built for active use, it combines classic details with a sporty, rugged character.",
+    "imageUrl": "https://images.unsplash.com/photo-1541778480-fc1752bbc2a9",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Chronoswiss Timemaster"
+  },
+  {
+    "name": "Maurice Lacroix Aikon",
+    "description": "Integrated-bracelet steel sports watch",
+    "priceCents": 450000,
+    "sku": "watch-mauricelacroix-aikon",
+    "longDescription": "The Aikon is Maurice Lacroix's integrated-bracelet sports watch, with its signature six-armed bezel and quick-change strap system. It offers the luxury sports watch look with serious value and versatility.",
+    "imageUrl": "https://images.unsplash.com/photo-1751437774882-deeea4352018",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Maurice Lacroix Aikon"
+  },
+  {
+    "name": "Maurice Lacroix Masterpiece",
+    "description": "Skeletonized hand-wound movement",
+    "priceCents": 520000,
+    "sku": "watch-mauricelacroix-masterpiece",
+    "longDescription": "The Masterpiece collection showcases Maurice Lacroix's skill in skeletonised and complicated movements, revealing the intricate mechanics within. It is a celebration of the art of fine watchmaking at an accessible price.",
+    "imageUrl": "https://images.unsplash.com/photo-1639736922209-793b59a41572",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Maurice Lacroix Masterpiece"
+  },
+  {
+    "name": "Raymond Weil Freelancer",
+    "description": "Openworked automatic dress watch",
+    "priceCents": 440000,
+    "sku": "watch-raymondweil-freelancer",
+    "longDescription": "The Freelancer features an open aperture that reveals the beating heart of its automatic movement. Sporty yet refined, it is Raymond Weil's versatile everyday watch with a touch of mechanical theatre.",
+    "imageUrl": "https://images.unsplash.com/photo-1684766288396-1fd5c7d92112",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Raymond Weil Freelancer"
+  },
+  {
+    "name": "Raymond Weil Tango",
+    "description": "Sporty three-hand steel watch",
+    "priceCents": 430000,
+    "sku": "watch-raymondweil-tango",
+    "longDescription": "The Tango is Raymond Weil's sporty steel watch, with a clean three-hand dial, solid water resistance and a robust bracelet. It is a reliable, stylish everyday companion from one of Geneva's family-owned watchmakers.",
+    "imageUrl": "https://images.unsplash.com/photo-1542496658-e33a6d0d50f6",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Raymond Weil Tango"
+  },
+  {
+    "name": "Mido Ocean Star",
+    "description": "Diver's watch with helium-safe construction",
+    "priceCents": 440000,
+    "sku": "watch-mido-ocean-star",
+    "longDescription": "The Ocean Star has been Mido's dive watch since 1944, combining a rotating bezel, luminous markers and solid water resistance. It is a capable, handsome diver with genuine Swiss heritage and excellent value.",
+    "imageUrl": "https://images.unsplash.com/photo-1778854096917-645bd11fdf2c",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Mido Ocean Star"
+  },
+  {
+    "name": "Mido Commander",
+    "description": "Day-date dress watch, fluted bezel",
+    "priceCents": 450000,
+    "sku": "watch-mido-commander",
+    "longDescription": "First introduced in 1959, the Commander pairs a fluted bezel with a practical day-date display. Its robust automatic movement and sealed case make it an understated everyday companion with genuine Swiss heritage at an accessible price.",
+    "imageUrl": "https://images.unsplash.com/photo-1547996160-81dfa63595aa",
+    "imageAlt": "Illustrative photo of a luxury wristwatch, standing in for the Mido Commander"
+  }
+]
