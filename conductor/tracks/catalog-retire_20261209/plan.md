@@ -9,7 +9,7 @@
   - [x] Green: `CatalogStore.list(filter, limit, offset)`, `update(..., status: Option[CatalogStatus])`, in-memory + Postgres
 - [x] Task: Conductor - User Manual Verification 'Status in domain and store' (Protocol in workflow.md)
 
-## Phase 2: REST and cache
+## Phase 2: REST and cache [checkpoint: 2aa99de]
 - [x] Task: REST descriptions/examples → user approval (TD-20 rule) (approved 2026-12-09)
 - [x] Task: Cache key includes filter b35874a
   - [x] Red: CatalogListCacheSuite (+ metered/fallback): pages cached per filter; invalidate clears all
