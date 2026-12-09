@@ -82,7 +82,7 @@ def call(method, path, body=None):
 def catalog():
     out, offset = [], 0
     while True:
-        page = call("GET", f"/catalogs?limit=100&offset={offset}")
+        page = call("GET", f"/catalogs?status=all&limit=100&offset={offset}")
         out += page
         if len(page) < 100:
             return out
@@ -180,7 +180,13 @@ sys.exit("mismatch: " + ", ".join(bad) if bad else 0)
 ok "every row has seed copy/media; operator copy kept"
 
 echo
-echo "4. Rerun is a no-op"
+echo "4. Rerun is a no-op (one watch retired: still found, not re-created)"
+py "$PY_LIB"'
+c = next(c for c in catalog() if c["sku"] == "watch-omega-speedmaster")
+d = call("GET", "/catalogs/" + c["id"])
+call("PUT", "/catalogs/" + c["id"], {k: d[k] for k in ("name", "description", "priceCents",
+     "longDescription", "imageUrl", "imageAlt")} | {"status": "retired"})
+' || fail "retiring a watch"
 run_seed
 expect_summary "Summary: 0 created, 0 backfilled, 100 skipped, 0 failed."
 expect_summary "Inventory summary: 0 created, 100 skipped, 0 failed."

@@ -99,11 +99,12 @@ else:
 PY
 }
 
-# "sku<TAB>id" for every catalog entry, paging through GET /catalogs.
+# "sku<TAB>id" for every catalog entry, retired ones included (gluon ADM-15),
+# paging through GET /catalogs.
 existing_catalog() {
   local offset=0 page_lines
   while :; do
-    curl -sf -o "$RESPONSE" "${BASE_URL}/catalogs?limit=${PAGE_SIZE}&offset=${offset}" || {
+    curl -sf -o "$RESPONSE" "${BASE_URL}/catalogs?status=all&limit=${PAGE_SIZE}&offset=${offset}" || {
       echo "FAILED: could not list ${BASE_URL}/catalogs (offset ${offset})" >&2
       return 1
     }
