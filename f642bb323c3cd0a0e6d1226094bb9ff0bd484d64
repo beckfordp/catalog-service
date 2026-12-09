@@ -1,0 +1,1 @@
+Task 4.2 contract-deltas.md: schema V2/V3, request fields + rules/messages, CatalogResponse/CatalogSummaryResponse, 409, cache generation keys and race semantics, for catalog-service-rs.
