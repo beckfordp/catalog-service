@@ -2,14 +2,14 @@
 
 ## Phase 1: Seed data file
 - [x] Task: Write offline verifier (red) 81c41f7
-  - [ ] `scripts/verify-seed-watches.sh`: asserts watches.json has 100 entries in WATCHES order, unique SKUs, CatalogRules-valid fields, imageUrl = photo `WATCH_IMAGE_IDS[i % 60]` (ids parsed from gshop `watchImages.ts`)
-  - [ ] Run → fails (no watches.json)
-- [~] Task: Draft 5 sample long descriptions → user approves tone
-- [ ] Task: Generate `scripts/watches.json` (green)
-  - [ ] Convert existing 100 WATCHES rows + round-robin image ids + alt text (one-off python, not committed)
-  - [ ] Write all 100 longDescriptions in approved style
-  - [ ] Verifier passes
-- [ ] Task: Conductor - User Manual Verification 'Seed data file' (Protocol in workflow.md)
+  - [x] `scripts/verify-seed-watches.sh`: asserts watches.json has 100 entries in WATCHES order, unique SKUs, CatalogRules-valid fields, imageUrl = photo `WATCH_IMAGE_IDS[i % 60]` (ids parsed from gshop `watchImages.ts`)
+  - [x] Run → fails (no watches.json)
+- [x] Task: Draft 5 sample long descriptions → user approves tone
+- [x] Task: Generate `scripts/watches.json` (green) 63a1d11
+  - [x] Convert existing 100 WATCHES rows + round-robin image ids + alt text (one-off python, not committed)
+  - [x] Write all 100 longDescriptions in approved style
+  - [x] Verifier passes
+- [x] Task: Conductor - User Manual Verification 'Seed data file' (Protocol in workflow.md)
 
 ## Phase 2: Seed script create + backfill
 - [ ] Task: Rewrite `seed-watches.sh` to read watches.json
