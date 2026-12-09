@@ -27,6 +27,9 @@ set -euo pipefail
 # Assumes catalog-service and inventory-service are already running and
 # reachable (OrbStack k8s, or local docker compose + sbt run) - this script
 # does not start them. Check the data with ./scripts/verify-seed-watches.sh.
+# Needs a catalog-service with the ADM-12 fields: one without them (the Rust
+# port, until it catches up - see the track's contract-deltas.md) drops copy
+# and media, so every rerun reports all 100 as backfilled again.
 #
 # Usage: ./scripts/seed-watches.sh
 # Env:   CATALOG_SERVICE_URL (default http://localhost:8080)
@@ -100,7 +103,10 @@ PY
 existing_catalog() {
   local offset=0 page_lines
   while :; do
-    curl -sf -o "$RESPONSE" "${BASE_URL}/catalogs?limit=${PAGE_SIZE}&offset=${offset}"
+    curl -sf -o "$RESPONSE" "${BASE_URL}/catalogs?limit=${PAGE_SIZE}&offset=${offset}" || {
+      echo "FAILED: could not list ${BASE_URL}/catalogs (offset ${offset})" >&2
+      return 1
+    }
     page_lines="$(seed_json page-skus "$RESPONSE")"
     [ -z "$page_lines" ] && break
     printf '%s\n' "$page_lines"
