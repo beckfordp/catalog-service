@@ -154,4 +154,30 @@ class CatalogDocsSuite extends CatsEffectSuite {
       )
     }
   }
+
+  test("docs show copy/image examples, the list summary and image rules") {
+    for {
+      store <- CatalogStore.inMemory[IO]
+      cache <- CatalogListCache.inMemory[IO]
+      logger = NoOpLogger[IO]
+      routes = Docs.routes[IO](
+        "Catalog Service",
+        "1.0",
+        List(
+          CatalogRoutes.serverEndpoint[IO](store, logger),
+          CatalogRoutes.updateCatalogServerEndpoint[IO](store, logger),
+          CatalogRoutes.listCatalogsServerEndpoint[IO](store, logger, cache)
+        )
+      )
+      docsBody <- routes.orNotFound
+        .run(Request[IO](Method.GET, uri"/docs/docs.yaml"))
+        .flatMap(_.bodyText.compile.string)
+    } yield {
+      assert(clue(docsBody).contains("CatalogSummaryResponse"))
+      assert(docsBody.contains("imageUrl: https://images.unsplash.com/"))
+      assert(docsBody.contains("longDescription: Launched in 1953"))
+      assert(docsBody.contains("absolute https `imageUrl`"))
+      assert(docsBody.contains("omitted optional fields are cleared"))
+    }
+  }
 }

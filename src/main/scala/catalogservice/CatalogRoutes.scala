@@ -229,13 +229,19 @@ object CatalogRoutes {
     "Rolex Submariner",
     "Iconic diver's watch, 41mm stainless steel case",
     950000,
-    "watch-rolex-submariner"
+    "watch-rolex-submariner",
+    Some("Launched in 1953, the Submariner set the standard for dive watches."),
+    Some("https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800"),
+    Some("Rolex Submariner on a dark background")
   )
 
   private val exampleUpdateRequest = UpdateCatalogRequest(
-    "Rolex Submariner",
-    "Iconic diver's watch, 41mm stainless steel case",
-    950000
+    exampleCreateRequest.name,
+    exampleCreateRequest.description,
+    exampleCreateRequest.priceCents,
+    exampleCreateRequest.longDescription,
+    exampleCreateRequest.imageUrl,
+    exampleCreateRequest.imageAlt
   )
 
   private val exampleCatalog = CatalogResponse(
@@ -284,7 +290,7 @@ object CatalogRoutes {
       statusCode(StatusCode.BadRequest)
         .and(
           errorBody(
-            "The body breaks a catalog rule: blank `name`/`sku` or `priceCents` < 0.",
+            "The body breaks a catalog rule: blank `name`/`sku`, `priceCents` < 0, or a bad image — not an absolute https `imageUrl` (max 2048), `imageUrl` without non-blank `imageAlt` (max 300), or `imageAlt` without `imageUrl`.",
             ErrorResponse(CatalogRules.negativePriceMessage(-1))
           )
         )
@@ -305,7 +311,7 @@ object CatalogRoutes {
       .errorOut(oneOf[InvalidCatalog](invalidCatalogVariant))
       .summary("Create a catalog entry")
       .description(
-        "Adds a product. Blank `name`/`sku` or `priceCents` < 0 → 400. Not idempotent (new id each call; SKU uniqueness not enforced). Cached list pages are not invalidated."
+        "Adds a product, optionally with overlay copy (`longDescription`) and an image (`imageUrl` + `imageAlt`). Rule breaks → 400. Not idempotent (new id each call; SKU uniqueness not enforced). Cached list pages are not invalidated."
       )
       .tag(tag)
 
@@ -355,7 +361,7 @@ object CatalogRoutes {
       .errorOut(updateErrorOutput)
       .summary("Update a catalog entry")
       .description(
-        "Sets name/description/priceCents (all required; `sku` immutable). Safe to repeat (only `updatedAt` advances). Body validated before lookup: 400, then 404."
+        "Full replace of the mutable fields: name/description/priceCents required, `sku` immutable, omitted optional fields are cleared (`longDescription`, `imageUrl`, `imageAlt`). Safe to repeat (only `updatedAt` advances). Body validated before lookup: 400, then 404."
       )
       .tag(tag)
 
@@ -427,7 +433,7 @@ object CatalogRoutes {
       .errorOut(invalidPaginationOutput)
       .summary("List catalog entries")
       .description(
-        "One page, newest first (ties by id); `X-Total-Count` is the true total. Redis-cached per (limit, offset) with a 60s default TTL and no write invalidation; falls back to Postgres if Redis fails. Bad limit/offset → 400."
+        "One page of card summaries (no `longDescription` — read `GET /catalogs/{id}`), newest first (ties by id); `X-Total-Count` is the true total. Redis-cached per (limit, offset) with a 60s default TTL and no write invalidation; falls back to Postgres if Redis fails. Bad limit/offset → 400."
       )
       .tag(tag)
 
