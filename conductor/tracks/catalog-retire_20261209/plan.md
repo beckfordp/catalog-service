@@ -1,10 +1,10 @@
 # Plan: catalog-retire_20261209
 
 ## Phase 1: Status in domain and store
-- [ ] Task: Migration V4 + domain
-  - [ ] Red: MigrationsSuite (column, default, check, index); CatalogStatus codec/parse tests
-  - [ ] Green: `V4__catalog_status.sql`; `domain.CatalogStatus`; `Catalog.status`
-- [ ] Task: Store status filter and update
+- [x] Task: Migration V4 + domain cfb3b00
+  - [x] Red: MigrationsSuite (column, default, check, index); CatalogStatus codec/parse tests
+  - [x] Green: `V4__catalog_status.sql`; `domain.CatalogStatus`; `Catalog.status`
+- [~] Task: Store status filter and update
   - [ ] Red: CatalogStoreSuite + CatalogStorePostgresSuite: list by Active/Retired/All with totals and ordering; update with Some(status) sets it, None keeps it; create is active
   - [ ] Green: `CatalogStore.list(filter, limit, offset)`, `update(..., status: Option[CatalogStatus])`, in-memory + Postgres
 - [ ] Task: Conductor - User Manual Verification 'Status in domain and store' (Protocol in workflow.md)
