@@ -14,3 +14,8 @@ case object InvalidPagination extends CatalogError
   * client-facing message.
   */
 final case class InvalidCatalog(reason: String) extends CatalogError
+
+/** `POST /catalogs` named a SKU another entry already has (unique index
+  * `catalog_sku_key`).
+  */
+final case class SkuAlreadyExists(sku: String) extends CatalogError

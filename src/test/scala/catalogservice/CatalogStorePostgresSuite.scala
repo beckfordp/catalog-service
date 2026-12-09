@@ -2,7 +2,7 @@
 
 package catalogservice
 
-import catalogservice.CatalogFixtures.details
+import catalogservice.CatalogFixtures.{assumeCreated, details, uniqueSku}
 import cats.effect.IO
 import cats.syntax.all._
 import com.dimafeng.testcontainers.PostgreSQLContainer
@@ -63,8 +63,9 @@ class CatalogStorePostgresSuite
           store
             .create(
               details("Widget", "A very fine widget", 1999),
-              "sku-widget-1"
+              uniqueSku("sku-widget-1")
             )
+            .assumeCreated
             .map { entity =>
               assert(entity.id.toString.nonEmpty)
             }
@@ -80,14 +81,18 @@ class CatalogStorePostgresSuite
         .postgres[IO](config, Meter.noop[IO])
         .use { store =>
           for {
-            first <- store.create(
-              details("Widget", "A very fine widget", 1999),
-              "sku-widget-1"
-            )
-            second <- store.create(
-              details("Widget", "A very fine widget", 1999),
-              "sku-widget-1"
-            )
+            first <- store
+              .create(
+                details("Widget", "A very fine widget", 1999),
+                uniqueSku("sku-widget-1")
+              )
+              .assumeCreated
+            second <- store
+              .create(
+                details("Widget", "A very fine widget", 1999),
+                uniqueSku("sku-widget-1")
+              )
+              .assumeCreated
           } yield assertNotEquals(first.id, second.id)
         }
     }
@@ -100,10 +105,12 @@ class CatalogStorePostgresSuite
         .postgres[IO](config, Meter.noop[IO])
         .use { store =>
           for {
-            created <- store.create(
-              details("Widget", "A very fine widget", 1999),
-              "sku-widget-1"
-            )
+            created <- store
+              .create(
+                details("Widget", "A very fine widget", 1999),
+                uniqueSku("sku-widget-1")
+              )
+              .assumeCreated
             found <- store.get(created.id)
           } yield assertEquals(found, Some(created))
         }
@@ -130,10 +137,12 @@ class CatalogStorePostgresSuite
         .postgres[IO](config, Meter.noop[IO])
         .use { store =>
           for {
-            created <- store.create(
-              details("Widget", "A very fine widget", 1999),
-              "sku-widget-1"
-            )
+            created <- store
+              .create(
+                details("Widget", "A very fine widget", 1999),
+                uniqueSku("sku-widget-1")
+              )
+              .assumeCreated
             updated <- store.update(
               created.id,
               details("Widget", "A very fine widget", 1999)
@@ -174,10 +183,12 @@ class CatalogStorePostgresSuite
         .postgres[IO](config, Meter.noop[IO])
         .use { store =>
           for {
-            created <- store.create(
-              details("Widget", "A very fine widget", 1999),
-              "sku-widget-1"
-            )
+            created <- store
+              .create(
+                details("Widget", "A very fine widget", 1999),
+                uniqueSku("sku-widget-1")
+              )
+              .assumeCreated
             deleted <- store.delete(created.id)
             found <- store.get(created.id)
           } yield {
@@ -233,10 +244,12 @@ class CatalogStorePostgresSuite
           .postgres[IO](config, testMeter.meter)
           .use { store =>
             for {
-              created <- store.create(
-                details("Widget", "A very fine widget", 1999),
-                "sku-widget-1"
-              )
+              created <- store
+                .create(
+                  details("Widget", "A very fine widget", 1999),
+                  uniqueSku("sku-widget-1")
+                )
+                .assumeCreated
               _ <- store.get(created.id)
               metrics <- testMeter.collectMetrics
             } yield {
@@ -287,8 +300,9 @@ class CatalogStorePostgresSuite
               result <- store
                 .create(
                   details("Widget", "A very fine widget", 1999),
-                  "sku-widget-1"
+                  uniqueSku("sku-widget-1")
                 )
+                .assumeCreated
                 .attempt
               metrics <- testMeter.collectMetrics
             } yield {
@@ -331,10 +345,12 @@ class CatalogStorePostgresSuite
         .use { store =>
           for {
             ready <- store.ping
-            created <- store.create(
-              details("Widget", "A very fine widget", 1999),
-              "sku-widget-1"
-            )
+            created <- store
+              .create(
+                details("Widget", "A very fine widget", 1999),
+                uniqueSku("sku-widget-1")
+              )
+              .assumeCreated
             read1 <- store.get(created.id)
             updated <- store.update(
               created.id,
@@ -349,7 +365,7 @@ class CatalogStorePostgresSuite
             assertEquals(updated.map(_.name), Some("Widget"))
             assertEquals(updated.map(_.description), Some("A very fine widget"))
             assertEquals(updated.map(_.priceCents), Some(1999))
-            assertEquals(updated.map(_.sku), Some("sku-widget-1"))
+            assertEquals(updated.map(_.sku), Some(created.sku))
             assertEquals(read2, updated)
             assert(deleted, "expected delete to report the entity existed")
             assertEquals(read3, None)
@@ -394,20 +410,26 @@ class CatalogStorePostgresSuite
         .postgres[IO](config, Meter.noop[IO])
         .use { store =>
           for {
-            first <- store.create(
-              details("Widget", "A very fine widget", 1999),
-              "sku-widget-1"
-            )
+            first <- store
+              .create(
+                details("Widget", "A very fine widget", 1999),
+                uniqueSku("sku-widget-1")
+              )
+              .assumeCreated
             _ <- IO.sleep(2.millis)
-            second <- store.create(
-              details("Gadget", "A very fine gadget", 2999),
-              "sku-gadget-1"
-            )
+            second <- store
+              .create(
+                details("Gadget", "A very fine gadget", 2999),
+                uniqueSku("sku-gadget-1")
+              )
+              .assumeCreated
             _ <- IO.sleep(2.millis)
-            third <- store.create(
-              details("Gizmo", "A very fine gizmo", 3999),
-              "sku-gizmo-1"
-            )
+            third <- store
+              .create(
+                details("Gizmo", "A very fine gizmo", 3999),
+                uniqueSku("sku-gizmo-1")
+              )
+              .assumeCreated
             result <- store.list(20, 0)
           } yield assertEquals(
             result._1.map(_.id),
@@ -424,30 +446,40 @@ class CatalogStorePostgresSuite
         .postgres[IO](config, Meter.noop[IO])
         .use { store =>
           for {
-            first <- store.create(
-              details("Widget", "A very fine widget", 1999),
-              "sku-widget-1"
-            )
+            first <- store
+              .create(
+                details("Widget", "A very fine widget", 1999),
+                uniqueSku("sku-widget-1")
+              )
+              .assumeCreated
             _ <- IO.sleep(2.millis)
-            second <- store.create(
-              details("Gadget", "A very fine gadget", 2999),
-              "sku-gadget-1"
-            )
+            second <- store
+              .create(
+                details("Gadget", "A very fine gadget", 2999),
+                uniqueSku("sku-gadget-1")
+              )
+              .assumeCreated
             _ <- IO.sleep(2.millis)
-            third <- store.create(
-              details("Gizmo", "A very fine gizmo", 3999),
-              "sku-gizmo-1"
-            )
+            third <- store
+              .create(
+                details("Gizmo", "A very fine gizmo", 3999),
+                uniqueSku("sku-gizmo-1")
+              )
+              .assumeCreated
             _ <- IO.sleep(2.millis)
-            fourth <- store.create(
-              details("Doohickey", "A very fine doohickey", 4999),
-              "sku-doohickey-1"
-            )
+            fourth <- store
+              .create(
+                details("Doohickey", "A very fine doohickey", 4999),
+                uniqueSku("sku-doohickey-1")
+              )
+              .assumeCreated
             _ <- IO.sleep(2.millis)
-            fifth <- store.create(
-              details("Thingamajig", "A very fine thingamajig", 5999),
-              "sku-thingamajig-1"
-            )
+            fifth <- store
+              .create(
+                details("Thingamajig", "A very fine thingamajig", 5999),
+                uniqueSku("sku-thingamajig-1")
+              )
+              .assumeCreated
             result <- store.list(2, 1)
           } yield assertEquals(result._1.map(_.id), List(fourth.id, third.id))
         }
@@ -461,26 +493,36 @@ class CatalogStorePostgresSuite
         .postgres[IO](config, Meter.noop[IO])
         .use { store =>
           for {
-            _ <- store.create(
-              details("Widget", "A very fine widget", 1999),
-              "sku-widget-1"
-            )
-            _ <- store.create(
-              details("Gadget", "A very fine gadget", 2999),
-              "sku-gadget-1"
-            )
-            _ <- store.create(
-              details("Gizmo", "A very fine gizmo", 3999),
-              "sku-gizmo-1"
-            )
-            _ <- store.create(
-              details("Doohickey", "A very fine doohickey", 4999),
-              "sku-doohickey-1"
-            )
-            _ <- store.create(
-              details("Thingamajig", "A very fine thingamajig", 5999),
-              "sku-thingamajig-1"
-            )
+            _ <- store
+              .create(
+                details("Widget", "A very fine widget", 1999),
+                uniqueSku("sku-widget-1")
+              )
+              .assumeCreated
+            _ <- store
+              .create(
+                details("Gadget", "A very fine gadget", 2999),
+                uniqueSku("sku-gadget-1")
+              )
+              .assumeCreated
+            _ <- store
+              .create(
+                details("Gizmo", "A very fine gizmo", 3999),
+                uniqueSku("sku-gizmo-1")
+              )
+              .assumeCreated
+            _ <- store
+              .create(
+                details("Doohickey", "A very fine doohickey", 4999),
+                uniqueSku("sku-doohickey-1")
+              )
+              .assumeCreated
+            _ <- store
+              .create(
+                details("Thingamajig", "A very fine thingamajig", 5999),
+                uniqueSku("sku-thingamajig-1")
+              )
+              .assumeCreated
             result <- store.list(2, 0)
           } yield {
             assertEquals(result._1.size, 2)
@@ -501,7 +543,9 @@ class CatalogStorePostgresSuite
           for {
             created <- (1 to 5).toList
               .traverse(n =>
-                store.create(details(s"Item $n", "", n), s"sku-$n")
+                store
+                  .create(details(s"Item $n", "", n), s"sku-$n")
+                  .assumeCreated
               )
             _ <- tieCreatedAt(config)
             pages <- (0 until 5).toList
@@ -521,10 +565,9 @@ class CatalogStorePostgresSuite
         .postgres[IO](config, Meter.noop[IO])
         .use { store =>
           for {
-            created <- store.create(
-              CatalogFixtures.withCopyAndImage,
-              "sku-copy-1"
-            )
+            created <- store
+              .create(CatalogFixtures.withCopyAndImage, uniqueSku("sku-copy-1"))
+              .assumeCreated
             found <- store.get(created.id)
           } yield {
             val expected = CatalogFixtures.withCopyAndImage
@@ -543,10 +586,12 @@ class CatalogStorePostgresSuite
         .postgres[IO](config, Meter.noop[IO])
         .use { store =>
           for {
-            created <- store.create(
-              details("Widget", "Plain", 1999),
-              "sku-plain-1"
-            )
+            created <- store
+              .create(
+                details("Widget", "Plain", 1999),
+                uniqueSku("sku-plain-1")
+              )
+              .assumeCreated
             found <- store.get(created.id)
           } yield assertEquals(
             found.map(c => (c.longDescription, c.image)),
@@ -563,10 +608,12 @@ class CatalogStorePostgresSuite
         .postgres[IO](config, Meter.noop[IO])
         .use { store =>
           for {
-            created <- store.create(
-              CatalogFixtures.withCopyAndImage,
-              "sku-clear-1"
-            )
+            created <- store
+              .create(
+                CatalogFixtures.withCopyAndImage,
+                uniqueSku("sku-clear-1")
+              )
+              .assumeCreated
             updated <- store.update(
               created.id,
               details("Widget", "Plain", 1999)
@@ -594,7 +641,12 @@ class CatalogStorePostgresSuite
           .postgres[IO](config, Meter.noop[IO])
           .use { store =>
             for {
-              _ <- store.create(CatalogFixtures.withCopyAndImage, "sku-list-1")
+              _ <- store
+                .create(
+                  CatalogFixtures.withCopyAndImage,
+                  uniqueSku("sku-list-1")
+                )
+                .assumeCreated
               page <- store.list(20, 0)
             } yield assertEquals(
               page._1.map(c => (c.longDescription, c.image)),
@@ -606,6 +658,24 @@ class CatalogStorePostgresSuite
               )
             )
           }
+    }
+  }
+
+  test("create rejects a duplicate SKU via the unique index") {
+    withContainers { postgres =>
+      val config = configFor(postgres)
+      val sku = uniqueSku("sku-dup")
+      Migrations.run[IO](config) *> CatalogStore
+        .postgres[IO](config, Meter.noop[IO])
+        .use { store =>
+          for {
+            _ <- store.create(details("Widget", "", 1999), sku).assumeCreated
+            second <- store.create(details("Gadget", "", 2999), sku)
+          } yield assertEquals(
+            second,
+            Left(catalogservice.domain.SkuAlreadyExists(sku))
+          )
+        }
     }
   }
 }

@@ -3,7 +3,12 @@
 package catalogservice
 
 import cats.effect.IO
-import catalogservice.domain.{Catalog, CatalogDetails, CatalogId}
+import catalogservice.domain.{
+  Catalog,
+  CatalogDetails,
+  CatalogId,
+  SkuAlreadyExists
+}
 import munit.CatsEffectSuite
 import org.http4s.implicits._
 import org.http4s.{Method, Request, Status}
@@ -12,7 +17,10 @@ class HealthRoutesSuite extends CatsEffectSuite {
 
   private val readyStore: CatalogStore[IO] =
     new CatalogStore[IO] {
-      def create(d: CatalogDetails, sku: String): IO[Catalog] =
+      def create(
+          d: CatalogDetails,
+          sku: String
+      ): IO[Either[SkuAlreadyExists, Catalog]] =
         IO.raiseError(new NotImplementedError())
       def get(id: CatalogId): IO[Option[Catalog]] = IO.pure(None)
       def update(id: CatalogId, d: CatalogDetails): IO[Option[Catalog]] =
@@ -25,7 +33,10 @@ class HealthRoutesSuite extends CatsEffectSuite {
 
   private val notReadyStore: CatalogStore[IO] =
     new CatalogStore[IO] {
-      def create(d: CatalogDetails, sku: String): IO[Catalog] =
+      def create(
+          d: CatalogDetails,
+          sku: String
+      ): IO[Either[SkuAlreadyExists, Catalog]] =
         IO.raiseError(new NotImplementedError())
       def get(id: CatalogId): IO[Option[Catalog]] = IO.pure(None)
       def update(id: CatalogId, d: CatalogDetails): IO[Option[Catalog]] =

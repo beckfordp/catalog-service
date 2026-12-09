@@ -13,7 +13,8 @@ import catalogservice.domain.{
   CatalogRules,
   InvalidCatalog,
   InvalidPagination,
-  Page
+  Page,
+  SkuAlreadyExists
 }
 import io.circe.generic.semiauto.deriveCodec
 import org.http4s.HttpRoutes
@@ -297,9 +298,30 @@ object CatalogRoutes {
         .map(e => InvalidCatalog(e.error))(e => ErrorResponse(e.reason))
     )
 
+  /** Message for a duplicate SKU; shared by the 409 example and mapping. */
+  private def skuExistsMessage(sku: String): String =
+    s"sku already exists: $sku"
+
+  private val skuExistsVariant: EndpointOutput.OneOfVariant[SkuAlreadyExists] =
+    oneOfVariant(
+      statusCode(StatusCode.Conflict)
+        .and(
+          errorBody(
+            "Another catalog entry already has this `sku`.",
+            ErrorResponse(skuExistsMessage(exampleCreateRequest.sku))
+          )
+        )
+        .map(e => SkuAlreadyExists(e.error.stripPrefix(skuExistsMessage(""))))(
+          e => ErrorResponse(skuExistsMessage(e.sku))
+        )
+    )
+
+  /** POST: a body breaking `CatalogRules` (400) or a duplicate SKU (409). */
+  private type CreateError = InvalidCatalog | SkuAlreadyExists
+
   private val createCatalogEndpoint: PublicEndpoint[
     CreateCatalogRequest,
-    InvalidCatalog,
+    CreateError,
     CatalogResponse,
     Any
   ] =
@@ -308,10 +330,10 @@ object CatalogRoutes {
       .in(jsonBody[CreateCatalogRequest].example(exampleCreateRequest))
       .out(statusCode(StatusCode.Created))
       .out(jsonBody[CatalogResponse].example(exampleCatalog))
-      .errorOut(oneOf[InvalidCatalog](invalidCatalogVariant))
+      .errorOut(oneOf[CreateError](invalidCatalogVariant, skuExistsVariant))
       .summary("Create a catalog entry")
       .description(
-        "Adds a product, optionally with overlay copy (`longDescription`) and an image (`imageUrl` + `imageAlt`). Rule breaks → 400. Not idempotent (new id each call; SKU uniqueness not enforced). Cached list pages are not invalidated."
+        "Adds a product, optionally with overlay copy (`longDescription`) and an image (`imageUrl` + `imageAlt`). Rule breaks → 400; a `sku` already in use → 409 (unique index), so repeating the same body is rejected rather than duplicated. Cached list pages are not invalidated."
       )
       .tag(tag)
 
@@ -462,18 +484,25 @@ object CatalogRoutes {
               .warn(Map("reason" -> invalid.reason))("Invalid catalog")
               .as(Left(invalid))
           case Right(valid) =>
-            for {
-              entity <- store
-                .create(valid.details, valid.sku)
-                .onError { case error =>
-                  logger.error(Map.empty, error)(
-                    "Persisting the catalog failed"
-                  )
-                }
-              _ <- logger.info(
-                Map("catalog_id" -> CatalogId.render(entity.id))
-              )("Request completed")
-            } yield Right(CatalogResponse(entity))
+            store
+              .create(valid.details, valid.sku)
+              .onError { case error =>
+                logger.error(Map.empty, error)(
+                  "Persisting the catalog failed"
+                )
+              }
+              .flatMap {
+                case Left(duplicate) =>
+                  logger
+                    .warn(Map("sku" -> duplicate.sku))("SKU already exists")
+                    .as(Left(duplicate))
+                case Right(entity) =>
+                  logger
+                    .info(Map("catalog_id" -> CatalogId.render(entity.id)))(
+                      "Request completed"
+                    )
+                    .as(Right(CatalogResponse(entity)))
+              }
         })
     }
 

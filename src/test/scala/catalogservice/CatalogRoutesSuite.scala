@@ -5,7 +5,12 @@ package catalogservice
 import catalogservice.CatalogFixtures.details
 import cats.effect.IO
 import cats.syntax.all._
-import catalogservice.domain.{Catalog, CatalogDetails, CatalogId}
+import catalogservice.domain.{
+  Catalog,
+  CatalogDetails,
+  CatalogId,
+  SkuAlreadyExists
+}
 import munit.CatsEffectSuite
 import org.http4s.circe.CirceEntityCodec._
 import org.http4s.implicits._
@@ -45,7 +50,10 @@ class CatalogRoutesSuite extends CatsEffectSuite {
 
   private def failingStore(error: Throwable): CatalogStore[IO] =
     new CatalogStore[IO] {
-      def create(d: CatalogDetails, sku: String): IO[Catalog] =
+      def create(
+          d: CatalogDetails,
+          sku: String
+      ): IO[Either[SkuAlreadyExists, Catalog]] =
         IO.raiseError(error)
       def get(id: CatalogId): IO[Option[Catalog]] = IO.pure(None)
       def update(id: CatalogId, d: CatalogDetails): IO[Option[Catalog]] =
@@ -710,7 +718,10 @@ class CatalogRoutesSuite extends CatsEffectSuite {
       baseStore <- CatalogStore.inMemory[IO]
       callCount <- IO.ref(0)
       countingStore = new CatalogStore[IO] {
-        def create(d: CatalogDetails, sku: String): IO[Catalog] =
+        def create(
+            d: CatalogDetails,
+            sku: String
+        ): IO[Either[SkuAlreadyExists, Catalog]] =
           baseStore.create(d, sku)
         def get(id: CatalogId): IO[Option[Catalog]] = baseStore.get(id)
         def update(id: CatalogId, d: CatalogDetails): IO[Option[Catalog]] =
@@ -754,7 +765,10 @@ class CatalogRoutesSuite extends CatsEffectSuite {
       baseStore <- CatalogStore.inMemory[IO]
       callCount <- IO.ref(0)
       countingStore = new CatalogStore[IO] {
-        def create(d: CatalogDetails, sku: String): IO[Catalog] =
+        def create(
+            d: CatalogDetails,
+            sku: String
+        ): IO[Either[SkuAlreadyExists, Catalog]] =
           baseStore.create(d, sku)
         def get(id: CatalogId): IO[Option[Catalog]] = baseStore.get(id)
         def update(id: CatalogId, d: CatalogDetails): IO[Option[Catalog]] =

@@ -5,12 +5,18 @@ package catalogservice
 import cats.effect.{Async, Clock, Concurrent, Ref, Resource, Sync}
 import cats.effect.std.{Console, UUIDGen}
 import cats.syntax.all._
-import catalogservice.domain.{Catalog, CatalogDetails, CatalogId, Image}
+import catalogservice.domain.{
+  Catalog,
+  CatalogDetails,
+  CatalogId,
+  Image,
+  SkuAlreadyExists
+}
 import fs2.io.net.Network
 import org.typelevel.otel4s.Attribute
 import org.typelevel.otel4s.metrics.Meter
 import purerest.metrics.{LatencyBuckets, PoolMetrics}
-import skunk.Session
+import skunk.{Session, SqlState}
 import skunk.codec.all._
 import skunk.implicits._
 
@@ -22,7 +28,12 @@ import scala.concurrent.duration.SECONDS
   * `CatalogDetails`; `update` is a full replace of the mutable fields.
   */
 trait CatalogStore[F[_]] {
-  def create(details: CatalogDetails, sku: String): F[Catalog]
+
+  /** Left when another entry already has `sku`. */
+  def create(
+      details: CatalogDetails,
+      sku: String
+  ): F[Either[SkuAlreadyExists, Catalog]]
   def get(id: CatalogId): F[Option[Catalog]]
   def update(id: CatalogId, details: CatalogDetails): F[Option[Catalog]]
   def delete(id: CatalogId): F[Boolean]
@@ -35,7 +46,10 @@ object CatalogStore {
   def inMemory[F[_]: Concurrent: Clock: UUIDGen]: F[CatalogStore[F]] =
     Ref.of[F, Map[CatalogId, Catalog]](Map.empty).map { ref =>
       new CatalogStore[F] {
-        def create(details: CatalogDetails, sku: String): F[Catalog] =
+        def create(
+            details: CatalogDetails,
+            sku: String
+        ): F[Either[SkuAlreadyExists, Catalog]] =
           for {
             id <- UUIDGen[F].randomUUID.map(CatalogId.fromUuid)
             now <- Clock[F].realTimeInstant
@@ -50,8 +64,12 @@ object CatalogStore {
               now,
               now
             )
-            _ <- ref.update(_ + (id -> entity))
-          } yield entity
+            result <- ref.modify { entities =>
+              if (entities.values.exists(_.sku == sku))
+                (entities, Left(SkuAlreadyExists(sku)))
+              else (entities + (id -> entity), Right(entity))
+            }
+          } yield result
 
         def get(id: CatalogId): F[Option[Catalog]] = ref.get.map(_.get(id))
 
@@ -100,6 +118,9 @@ object CatalogStore {
         def ping: F[Boolean] = Concurrent[F].pure(true)
       }
     }
+
+  /** Unique index enforcing one entry per SKU (migration V3). */
+  private val skuUniqueIndex = "catalog_sku_key"
 
   /** Row shape shared by every query that reads a full catalog entry back. */
   private type Row = (
@@ -267,7 +288,10 @@ object CatalogStore {
               } yield a
 
             new CatalogStore[F] {
-              def create(details: CatalogDetails, sku: String): F[Catalog] =
+              def create(
+                  details: CatalogDetails,
+                  sku: String
+              ): F[Either[SkuAlreadyExists, Catalog]] =
                 for {
                   id <- Sync[F].delay(UUID.randomUUID())
                   r <- timed("insert") {
@@ -289,8 +313,13 @@ object CatalogStore {
                           )
                         )
                     }
-                  }
-                } yield toCatalog(r)
+                  }.map(r => toCatalog(r).asRight[SkuAlreadyExists])
+                    .recover {
+                      case SqlState.UniqueViolation(e)
+                          if e.constraintName.contains(skuUniqueIndex) =>
+                        Left(SkuAlreadyExists(sku))
+                    }
+                } yield r
 
               def get(id: CatalogId): F[Option[Catalog]] =
                 timed("select") {

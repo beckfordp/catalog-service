@@ -2,7 +2,7 @@
 
 package catalogservice
 
-import catalogservice.CatalogFixtures.details
+import catalogservice.CatalogFixtures.{assumeCreated, details}
 import cats.effect.IO
 import munit.CatsEffectSuite
 import org.http4s.circe.CirceEntityCodec._
@@ -37,7 +37,9 @@ class CatalogListCacheFallbackSuite extends CatsEffectSuite {
   private def run(c: CatalogListCache[IO]) =
     for {
       store <- CatalogStore.inMemory[IO]
-      _ <- store.create(details("Widget", "A widget", 1999), "sku-widget-1")
+      _ <- store
+        .create(details("Widget", "A widget", 1999), "sku-widget-1")
+        .assumeCreated
       logger = StructuredTestingLogger.impl[IO]()
       routes = CatalogRoutes.routes[IO](store, logger, c)
       response <- routes.orNotFound.run(Request[IO](Method.GET, uri"/catalogs"))

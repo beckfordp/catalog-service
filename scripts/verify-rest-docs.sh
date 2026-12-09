@@ -103,7 +103,7 @@ def check(label, ok):
 # Statuses each endpoint may list (success + its narrowed errors; tapir adds
 # 400 for undecodable inputs on its own).
 allowed = {
-    ("/catalogs", "post"): {"201", "400"},
+    ("/catalogs", "post"): {"201", "400", "409"},
     ("/catalogs", "get"): {"200", "400"},
     ("/catalogs/{id}", "get"): {"200", "400", "404"},
     ("/catalogs/{id}", "patch"): {"200", "400", "404"},
@@ -113,7 +113,7 @@ allowed = {
     ("/health/ready", "get"): {"200", "503"},
 }
 required = {
-    ("/catalogs", "post"): {"400"},
+    ("/catalogs", "post"): {"400", "409"},
     ("/catalogs", "get"): {"400"},
     ("/catalogs/{id}", "get"): {"404"},
     ("/catalogs/{id}", "patch"): {"400", "404"},

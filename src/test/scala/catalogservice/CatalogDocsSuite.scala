@@ -93,7 +93,7 @@ class CatalogDocsSuite extends CatsEffectSuite {
       val logger = NoOpLogger[IO]
       assertEquals(
         errorStatuses(CatalogRoutes.serverEndpoint[IO](store, logger)),
-        List(400)
+        List(400, 409)
       )
       assertEquals(
         errorStatuses(

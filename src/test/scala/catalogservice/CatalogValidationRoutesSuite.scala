@@ -2,7 +2,7 @@
 
 package catalogservice
 
-import catalogservice.CatalogFixtures.details
+import catalogservice.CatalogFixtures.{assumeCreated, details}
 import cats.effect.IO
 import munit.CatsEffectSuite
 import org.http4s.circe.CirceEntityCodec._
@@ -72,10 +72,12 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
       for {
         store <- CatalogStore.inMemory[IO]
         routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
-        created <- store.create(
-          details("Widget", "A widget", 1999),
-          "sku-widget-1"
-        )
+        created <- store
+          .create(
+            details("Widget", "A widget", 1999),
+            "sku-widget-1"
+          )
+          .assumeCreated
         response <- routes.orNotFound.run(
           Request[IO](
             method,
@@ -121,7 +123,9 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
-      created <- store.create(details("Widget", "A widget", 1999), "sku-1")
+      created <- store
+        .create(details("Widget", "A widget", 1999), "sku-1")
+        .assumeCreated
       response <- routes.orNotFound.run(
         Request[IO](
           Method.PATCH,
@@ -141,6 +145,28 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
       assertEquals(response.status, Status.BadRequest)
       assertEquals(error, ErrorResponse("imageAlt requires imageUrl"))
       assertEquals(after.map(_.name), Some("Widget"))
+    }
+  }
+
+  test("POST /catalogs with an existing SKU returns 409 and stores nothing") {
+    for {
+      store <- CatalogStore.inMemory[IO]
+      routes = CatalogRoutes.routes[IO](store, NoOpLogger[IO], noOpListCache)
+      _ <- store.create(details("Widget", "", 1999), "sku-dup-1").assumeCreated
+      response <- routes.orNotFound.run(
+        Request[IO](Method.POST, uri"/catalogs").withEntity(
+          CreateCatalogRequest("Gadget", "", 2999, "sku-dup-1")
+        )
+      )
+      error <- response.as[ErrorResponse]
+      (_, total) <- store.list(100, 0)
+    } yield {
+      assertEquals(response.status, Status.Conflict)
+      assertEquals(
+        error,
+        ErrorResponse("sku already exists: sku-dup-1")
+      )
+      assertEquals(total, 1L)
     }
   }
 }
