@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+
+set -euo pipefail
+
+# Verifies track catalog-copy-media_20261209 (gluon ADM-12/14) against a real
+# sbt run instance on fresh Postgres + Redis:
+#   Phase 1 - longDescription/imageUrl/imageAlt round-trip, list summary shape,
+#             full-replace clearing, image validation 400s, docs schema.
+#
+# Requires: sbt, Docker, curl, python3, GITHUB_TOKEN/GITHUB_ACTOR set
+# (purerestlib resolution).
+#
+# Usage: ./scripts/verify-catalog-copy-media.sh
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+SBT_PID=""
+BASE="http://localhost:8080"
+LOG="/tmp/catalog-service-verify-copy-media.log"
+
+POSTGRES_HOST_PORT="${CATALOG_VERIFY_POSTGRES_PORT:-55432}"
+REDIS_HOST_PORT="${CATALOG_VERIFY_REDIS_PORT:-56379}"
+OVERRIDE="$(mktemp)"
+cat >"$OVERRIDE" <<YAML
+services:
+  postgres:
+    ports: !override
+      - "${POSTGRES_HOST_PORT}:5432"
+  redis:
+    ports: !override
+      - "${REDIS_HOST_PORT}:6379"
+YAML
+COMPOSE=(docker compose -f docker-compose.yml -f "$OVERRIDE")
+
+cleanup() {
+  echo
+  echo "Cleaning up..."
+  if [ -n "$SBT_PID" ]; then
+    pkill -9 -P "$SBT_PID" >/dev/null 2>&1 || true
+    kill -9 "$SBT_PID" >/dev/null 2>&1 || true
+  fi
+  "${COMPOSE[@]}" down -v >/dev/null 2>&1 || true
+  rm -f "$OVERRIDE"
+}
+trap cleanup EXIT
+
+fail() { echo "   FAIL: $*" >&2; exit 1; }
+ok() { echo "   OK: $*"; }
+
+# json <python expr over `d`> - reads JSON from stdin.
+json() { python3 -I -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
+
+# req METHOD PATH [BODY] - prints "<status>\n<body>".
+req() {
+  local method="$1" path="$2" body="${3:-}"
+  if [ -n "$body" ]; then
+    curl -s -w '\n%{http_code}' -X "$method" -H 'Content-Type: application/json' \
+      -d "$body" "$BASE$path"
+  else
+    curl -s -w '\n%{http_code}' -X "$method" "$BASE$path"
+  fi
+}
+status_of() { tail -n1 <<<"$1"; }
+body_of() { sed '$d' <<<"$1"; }
+
+wait_ready() {
+  for _ in $(seq 1 120); do
+    [ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/health" || true)" = "200" ] && return 0
+    sleep 1
+  done
+  fail "catalog-service did not become ready in time (see $LOG)"
+}
+
+echo "1. docker compose up (fresh volumes; host ports $POSTGRES_HOST_PORT/$REDIS_HOST_PORT)..."
+"${COMPOSE[@]}" down -v >/dev/null 2>&1 || true
+"${COMPOSE[@]}" up -d --wait --wait-timeout 90
+ok "postgres/redis healthy"
+
+echo
+echo "2. Starting catalog-service (sbt run)..."
+POSTGRES_PORT="$POSTGRES_HOST_PORT" REDIS_URI="redis://localhost:$REDIS_HOST_PORT" \
+  sbt run </dev/null >"$LOG" 2>&1 &
+SBT_PID=$!
+wait_ready
+ok "ready on :8080"
+
+IMG="https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800"
+FULL='{"name":"Submariner","description":"Diver","priceCents":950000,"sku":"verify-sub-1",
+"longDescription":"Launched in 1953.","imageUrl":"'"$IMG"'","imageAlt":"A Submariner"}'
+
+echo
+echo "3. Phase 1 - copy and media fields"
+r="$(req POST /catalogs "$FULL")"
+[ "$(status_of "$r")" = "201" ] || fail "POST full -> $(status_of "$r"): $(body_of "$r")"
+ID="$(body_of "$r" | json 'd["id"]')"
+ok "POST with copy+image -> 201 ($ID)"
+
+r="$(req GET "/catalogs/$ID")"
+got="$(body_of "$r" | json '(d["longDescription"], d["imageUrl"], d["imageAlt"])')"
+[ "$got" = "('Launched in 1953.', '$IMG', 'A Submariner')" ] || fail "GET by id fields: $got"
+ok "GET /catalogs/{id} returns longDescription/imageUrl/imageAlt"
+
+r="$(req GET /catalogs)"
+got="$(body_of "$r" | json '[(x["imageUrl"], "longDescription" in x) for x in d if x["id"]=="'"$ID"'"]')"
+[ "$got" = "[('$IMG', False)]" ] || fail "list item shape: $got"
+ok "GET /catalogs item has imageUrl, no longDescription"
+
+r="$(req PATCH "/catalogs/$ID" '{"name":"Submariner","description":"Diver","priceCents":950000}')"
+got="$(body_of "$r" | json '(d.get("longDescription"), d.get("imageUrl"), d.get("imageAlt"))')"
+[ "$(status_of "$r")" = "200" ] && [ "$got" = "(None, None, None)" ] || fail "PATCH clear: $(status_of "$r") $got"
+ok "PATCH omitting copy/image clears them"
+
+r="$(req POST /catalogs '{"name":"X","description":"","priceCents":1,"sku":"verify-bad-1","imageUrl":"http://example.com/a.jpg","imageAlt":"A"}')"
+[ "$(status_of "$r")" = "400" ] && [ "$(body_of "$r" | json 'd["error"]')" = "imageUrl must be an absolute https URL" ] \
+  || fail "http url: $(status_of "$r") $(body_of "$r")"
+ok "POST http imageUrl -> 400"
+
+r="$(req POST /catalogs '{"name":"X","description":"","priceCents":1,"sku":"verify-bad-2","imageAlt":"A"}')"
+[ "$(status_of "$r")" = "400" ] && [ "$(body_of "$r" | json 'd["error"]')" = "imageAlt requires imageUrl" ] \
+  || fail "alt without url: $(status_of "$r") $(body_of "$r")"
+ok "POST imageAlt without imageUrl -> 400"
+
+r="$(req GET /docs/docs.yaml)"
+grep -q "CatalogSummaryResponse" <<<"$(body_of "$r")" || fail "docs lack CatalogSummaryResponse"
+ok "docs expose CatalogSummaryResponse"
+
+echo
+echo "All checks passed."
