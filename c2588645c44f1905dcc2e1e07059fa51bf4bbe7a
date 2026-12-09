@@ -1,0 +1,1 @@
+Task 4.1 docs (ADM-12/14). product.md: domain model (copy/image, unique SKU, full-replace update, summary list), cache now write-invalidated via generation; drops resolved README-drift note. tech-stack.md: cache line. README: quickstart curls match real model (were stale item/quantity/status).
