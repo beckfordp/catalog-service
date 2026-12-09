@@ -11,7 +11,7 @@
   - [x] Verifier passes
 - [x] Task: Conductor - User Manual Verification 'Seed data file' (Protocol in workflow.md)
 
-## Phase 2: Seed script create + backfill
+## Phase 2: Seed script create + backfill [checkpoint: 767b303]
 - [x] Task: Rewrite `seed-watches.sh` to read watches.json cbd608f
   - [x] POST new SKUs with all fields; mktemp for response files
   - [x] Existing SKUs: GET /catalogs/{id}; PUT filling only absent longDescription / image pair; else skip
