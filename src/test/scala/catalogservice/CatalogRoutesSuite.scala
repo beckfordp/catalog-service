@@ -2,7 +2,7 @@
 
 package catalogservice
 
-import catalogservice.domain.{CatalogStatus, CatalogStatusFilter}
+import catalogservice.domain.{CatalogSearch, CatalogStatus, CatalogStatusFilter}
 
 import catalogservice.CatalogFixtures.details
 import cats.effect.IO
@@ -51,7 +51,8 @@ class CatalogRoutesSuite extends CatsEffectSuite {
       def list(
           filter: CatalogStatusFilter,
           limit: Int,
-          offset: Int
+          offset: Int,
+          search: Option[CatalogSearch]
       ): IO[(List[Catalog], Long)] =
         IO.raiseError(error)
       def ping: IO[Boolean] = IO.raiseError(error)
@@ -925,9 +926,11 @@ class CatalogRoutesSuite extends CatsEffectSuite {
         def list(
             filter: CatalogStatusFilter,
             limit: Int,
-            offset: Int
+            offset: Int,
+            search: Option[CatalogSearch]
         ): IO[(List[Catalog], Long)] =
-          callCount.update(_ + 1) *> baseStore.list(filter, limit, offset)
+          callCount
+            .update(_ + 1) *> baseStore.list(filter, limit, offset, search)
         def ping: IO[Boolean] = baseStore.ping
       }
       cache <- CatalogListCache.inMemory[IO]
@@ -993,9 +996,11 @@ class CatalogRoutesSuite extends CatsEffectSuite {
         def list(
             filter: CatalogStatusFilter,
             limit: Int,
-            offset: Int
+            offset: Int,
+            search: Option[CatalogSearch]
         ): IO[(List[Catalog], Long)] =
-          callCount.update(_ + 1) *> baseStore.list(filter, limit, offset)
+          callCount
+            .update(_ + 1) *> baseStore.list(filter, limit, offset, search)
         def ping: IO[Boolean] = baseStore.ping
       }
       cache <- CatalogListCache.inMemory[IO]

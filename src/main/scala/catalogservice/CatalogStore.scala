@@ -8,6 +8,7 @@ import cats.syntax.all._
 import catalogservice.domain.{
   Catalog,
   CatalogDetails,
+  CatalogSearch,
   CatalogStatus,
   CatalogStatusFilter,
   CatalogId,
@@ -46,11 +47,14 @@ trait CatalogStore[F[_]] {
   ): F[Option[Catalog]]
   def delete(id: CatalogId): F[Boolean]
 
-  /** A newest-first page of the entries `filter` admits, and their total. */
+  /** A newest-first page of the entries `filter` admits (and, given a `search`,
+    * whose name or SKU contains it, gluon ADM-18), and their total.
+    */
   def list(
       filter: CatalogStatusFilter,
       limit: Int,
-      offset: Int
+      offset: Int,
+      search: Option[CatalogSearch] = None
   ): F[(List[Catalog], Long)]
   def ping: F[Boolean]
 }
@@ -123,7 +127,8 @@ object CatalogStore {
         def list(
             filter: CatalogStatusFilter,
             limit: Int,
-            offset: Int
+            offset: Int,
+            search: Option[CatalogSearch]
         ): F[(List[Catalog], Long)] =
           ref.get.map { entities =>
             // Mirrors the SQL `ORDER BY created_at DESC, id DESC`: the id
@@ -131,6 +136,7 @@ object CatalogStore {
             // string order) keeps pages stable when timestamps tie.
             val sorted = entities.values.toList
               .filter(c => statuses(filter).contains(c.status))
+              .filter(c => search.forall(_.matches(c.name, c.sku)))
               .sortBy(c => (c.createdAt, CatalogId.render(c.id)))(using
                 Ordering[(java.time.Instant, String)].reverse
               )
@@ -271,12 +277,16 @@ object CatalogStore {
   // row. count(*) OVER() rides along with each row so the page and its total are
   // read from one consistent query result, not two separate round trips that
   // could otherwise observe different data if a write lands in between.
+  // `search` is an ILIKE pattern escaped with backslash, Postgres's default
+  // LIKE escape (`CatalogSearch.likePattern`), or `%` (every row) when there
+  // is no search (gluon ADM-18).
   private val selectCatalogPage
-      : skunk.Query[(Arr[String], Int, Int), (Row, Long)] =
+      : skunk.Query[(Arr[String], String, String, Int, Int), (Row, Long)] =
     sql"""
       SELECT $columns, count(*) OVER() AS total_count
       FROM "catalog"
       WHERE status = ANY(${_text})
+        AND (name ILIKE $text OR sku ILIKE $text)
       ORDER BY created_at DESC, id DESC
       LIMIT $int4 OFFSET $int4
     """.query(row ~ int8)
@@ -284,9 +294,12 @@ object CatalogStore {
   // Fallback for when selectCatalogPage returns zero rows (empty table, or
   // offset past the end) -- count(*) OVER() has no row to ride along with in
   // that case, so the total still needs a direct query.
-  private val countCatalog: skunk.Query[Arr[String], Long] =
-    sql"""SELECT count(*) FROM "catalog" WHERE status = ANY(${_text})"""
-      .query(int8)
+  private val countCatalog: skunk.Query[(Arr[String], String, String), Long] =
+    sql"""
+      SELECT count(*) FROM "catalog"
+      WHERE status = ANY(${_text})
+        AND (name ILIKE $text OR sku ILIKE $text)
+    """.query(int8)
 
   def postgres[F[_]: Async: Console: Network](
       config: PostgresConfig,
@@ -417,8 +430,11 @@ object CatalogStore {
               def list(
                   filter: CatalogStatusFilter,
                   limit: Int,
-                  offset: Int
-              ): F[(List[Catalog], Long)] =
+                  offset: Int,
+                  search: Option[CatalogSearch]
+              ): F[(List[Catalog], Long)] = {
+                val pattern =
+                  search.fold(CatalogSearch.matchAll)(_.likePattern)
                 for {
                   rows <- timed("list") {
                     pool.use { session =>
@@ -426,7 +442,13 @@ object CatalogStore {
                         .prepare(selectCatalogPage)
                         .flatMap(
                           _.stream(
-                            (statusArr(filter), limit, offset),
+                            (
+                              statusArr(filter),
+                              pattern,
+                              pattern,
+                              limit,
+                              offset
+                            ),
                             1024
                           ).compile.toList
                         )
@@ -438,11 +460,14 @@ object CatalogStore {
                       timed("count") {
                         pool.use(
                           _.prepare(countCatalog)
-                            .flatMap(_.unique(statusArr(filter)))
+                            .flatMap(
+                              _.unique((statusArr(filter), pattern, pattern))
+                            )
                         )
                       }
                   }
                 } yield rows.map { case (r, _) => toCatalog(r) } -> total
+              }
 
               def ping: F[Boolean] =
                 timed("ping") {

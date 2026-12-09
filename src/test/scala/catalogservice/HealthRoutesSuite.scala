@@ -2,7 +2,7 @@
 
 package catalogservice
 
-import catalogservice.domain.{CatalogStatus, CatalogStatusFilter}
+import catalogservice.domain.{CatalogSearch, CatalogStatus, CatalogStatusFilter}
 
 import cats.effect.IO
 import catalogservice.domain.{
@@ -35,7 +35,8 @@ class HealthRoutesSuite extends CatsEffectSuite {
       def list(
           filter: CatalogStatusFilter,
           limit: Int,
-          offset: Int
+          offset: Int,
+          search: Option[CatalogSearch]
       ): IO[(List[Catalog], Long)] =
         IO.pure((Nil, 0L))
       def ping: IO[Boolean] = IO.pure(true)
@@ -59,7 +60,8 @@ class HealthRoutesSuite extends CatsEffectSuite {
       def list(
           filter: CatalogStatusFilter,
           limit: Int,
-          offset: Int
+          offset: Int,
+          search: Option[CatalogSearch]
       ): IO[(List[Catalog], Long)] =
         IO.pure((Nil, 0L))
       def ping: IO[Boolean] = IO.pure(false)

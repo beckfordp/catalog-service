@@ -424,4 +424,8 @@ class CatalogStoreSuite extends CatsEffectSuite {
       assertEquals(pastEnd, (Nil, 1L))
     }
   }
+
+  test("list searches name or SKU, case-insensitively and literally (ADM-18)") {
+    CatalogStore.inMemory[IO].flatMap(CatalogSearchScenario.run)
+  }
 }

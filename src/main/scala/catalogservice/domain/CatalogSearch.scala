@@ -10,8 +10,8 @@ import java.util.Locale
   */
 final case class CatalogSearch private (term: String) {
 
-  /** `ILIKE ... ESCAPE '\'` pattern: the term with `\`, `%` and `_` escaped,
-    * wrapped in `%`.
+  /** `ILIKE` pattern (backslash is Postgres's default LIKE escape): the term
+    * with `\`, `%` and `_` escaped, wrapped in `%`.
     */
   def likePattern: String =
     "%" + term.flatMap {

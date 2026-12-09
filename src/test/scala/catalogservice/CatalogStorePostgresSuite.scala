@@ -794,4 +794,14 @@ class CatalogStorePostgresSuite
           }
     }
   }
+
+  test("list searches name or SKU, case-insensitively and literally (ADM-18)") {
+    withContainers { postgres =>
+      val config = configFor(postgres)
+      Migrations.run[IO](config) *> truncateCatalogTable(config) *>
+        CatalogStore
+          .postgres[IO](config, Meter.noop[IO])
+          .use(CatalogSearchScenario.run)
+    }
+  }
 }
