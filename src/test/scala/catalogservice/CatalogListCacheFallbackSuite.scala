@@ -52,8 +52,12 @@ class CatalogListCacheFallbackSuite extends CatsEffectSuite {
         .create(details("Widget", "A widget", 1999), "sku-widget-1")
         .assumeCreated
       logger = StructuredTestingLogger.impl[IO]()
-      routes = CatalogRoutes.routes[IO](store, logger, c)
-      response <- routes.orNotFound.run(Request[IO](Method.GET, uri"/catalogs"))
+      routes = CatalogRoutes
+        .routes[IO](store, logger, c, CatalogFixtures.operatorAuth)
+      response <- routes.orNotFound.run(
+        Request[IO](Method.GET, uri"/catalogs")
+          .putHeaders(CatalogFixtures.operatorHeader)
+      )
       body <- response.as[List[CatalogSummaryResponse]]
       logged <- logger.logged
     } yield (response, body, logged.collect { case w: WARN => w })
@@ -91,12 +95,15 @@ class CatalogListCacheFallbackSuite extends CatsEffectSuite {
       routes = CatalogRoutes.routes[IO](
         store,
         logger,
-        cache(failGet = false, failSet = false, failInvalidate = true)
+        cache(failGet = false, failSet = false, failInvalidate = true),
+        CatalogFixtures.operatorAuth
       )
       response <- routes.orNotFound.run(
-        Request[IO](Method.POST, uri"/catalogs").withEntity(
-          CreateCatalogRequest("Widget", "A widget", 1999, "sku-widget-1")
-        )
+        Request[IO](Method.POST, uri"/catalogs")
+          .putHeaders(CatalogFixtures.operatorHeader)
+          .withEntity(
+            CreateCatalogRequest("Widget", "A widget", 1999, "sku-widget-1")
+          )
       )
       logged <- logger.logged
       (_, total) <- store.list(CatalogStatusFilter.All, 100, 0)

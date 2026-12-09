@@ -18,9 +18,16 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       routes = CatalogRoutes
-        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
+        .routes[IO](
+          store,
+          NoOpLogger[IO],
+          CatalogFixtures.noOpListCache,
+          CatalogFixtures.operatorAuth
+        )
       response <- routes.orNotFound.run(
-        Request[IO](Method.POST, uri"/catalogs").withEntity(body)
+        Request[IO](Method.POST, uri"/catalogs")
+          .putHeaders(CatalogFixtures.operatorHeader)
+          .withEntity(body)
       )
       error <- response.as[ErrorResponse]
       (_, total) <- store.list(CatalogStatusFilter.All, 100, 0)
@@ -61,7 +68,12 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
       for {
         store <- CatalogStore.inMemory[IO]
         routes = CatalogRoutes
-          .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
+          .routes[IO](
+            store,
+            NoOpLogger[IO],
+            CatalogFixtures.noOpListCache,
+            CatalogFixtures.operatorAuth
+          )
         created <- store
           .create(
             details("Widget", "A widget", 1999),
@@ -72,7 +84,9 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
           Request[IO](
             method,
             uri"/catalogs" / catalogservice.domain.CatalogId.render(created.id)
-          ).withEntity(UpdateCatalogRequest("Widget", "A widget", -5))
+          )
+            .putHeaders(CatalogFixtures.operatorHeader)
+            .withEntity(UpdateCatalogRequest("Widget", "A widget", -5))
         )
         error <- response.as[ErrorResponse]
         after <- store.get(created.id)
@@ -113,7 +127,12 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       routes = CatalogRoutes
-        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
+        .routes[IO](
+          store,
+          NoOpLogger[IO],
+          CatalogFixtures.noOpListCache,
+          CatalogFixtures.operatorAuth
+        )
       created <- store
         .create(details("Widget", "A widget", 1999), "sku-1")
         .assumeCreated
@@ -121,14 +140,16 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
         Request[IO](
           Method.PATCH,
           uri"/catalogs" / catalogservice.domain.CatalogId.render(created.id)
-        ).withEntity(
-          UpdateCatalogRequest(
-            "Changed",
-            "A widget",
-            1999,
-            imageAlt = Some("A widget")
-          )
         )
+          .putHeaders(CatalogFixtures.operatorHeader)
+          .withEntity(
+            UpdateCatalogRequest(
+              "Changed",
+              "A widget",
+              1999,
+              imageAlt = Some("A widget")
+            )
+          )
       )
       error <- response.as[ErrorResponse]
       after <- store.get(created.id)
@@ -143,12 +164,19 @@ class CatalogValidationRoutesSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       routes = CatalogRoutes
-        .routes[IO](store, NoOpLogger[IO], CatalogFixtures.noOpListCache)
+        .routes[IO](
+          store,
+          NoOpLogger[IO],
+          CatalogFixtures.noOpListCache,
+          CatalogFixtures.operatorAuth
+        )
       _ <- store.create(details("Widget", "", 1999), "sku-dup-1").assumeCreated
       response <- routes.orNotFound.run(
-        Request[IO](Method.POST, uri"/catalogs").withEntity(
-          CreateCatalogRequest("Gadget", "", 2999, "sku-dup-1")
-        )
+        Request[IO](Method.POST, uri"/catalogs")
+          .putHeaders(CatalogFixtures.operatorHeader)
+          .withEntity(
+            CreateCatalogRequest("Gadget", "", 2999, "sku-dup-1")
+          )
       )
       error <- response.as[ErrorResponse]
       (_, total) <- store.list(CatalogStatusFilter.All, 100, 0)

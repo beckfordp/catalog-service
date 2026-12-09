@@ -10,6 +10,17 @@ import catalogservice.domain.{Catalog, CatalogDetails, Image, SkuAlreadyExists}
 /** Test helpers for building store inputs. */
 object CatalogFixtures {
 
+  /** The operator gate route tests run with (gluon ADM-16). */
+  val operatorAuth: OperatorAuth =
+    OperatorAuth(Some("test-operator-token"), "dev-operator")
+
+  /** Sent on every request by suites not testing the gate itself. */
+  val operatorHeader: org.http4s.headers.Authorization =
+    org.http4s.headers.Authorization(
+      org.http4s.Credentials
+        .Token(org.http4s.AuthScheme.Bearer, "test-operator-token")
+    )
+
   /** Card-only details: no long description, no image. */
   def details(
       name: String,

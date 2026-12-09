@@ -23,10 +23,16 @@ class CatalogDocsSuite extends CatsEffectSuite {
       endpoint = CatalogRoutes.serverEndpoint[IO](
         store,
         NoOpLogger[IO],
-        CatalogFixtures.noOpListCache
+        CatalogFixtures.noOpListCache,
+        CatalogFixtures.operatorAuth
       )
-      routes = Docs.routes[IO]("Catalog Service", "1.0", List(endpoint))
+      routes = Docs.routes[IO](
+        "Catalog Service",
+        "1.0",
+        List(endpoint)
+      )
       request = Request[IO](Method.POST, uri"/catalogs")
+        .putHeaders(CatalogFixtures.operatorHeader)
         .withEntity(
           CreateCatalogRequest(
             "Widget",
@@ -39,6 +45,7 @@ class CatalogDocsSuite extends CatsEffectSuite {
       entity <- response.as[CatalogResponse]
       docsResponse <- routes.orNotFound.run(
         Request[IO](Method.GET, uri"/docs/docs.yaml")
+          .putHeaders(CatalogFixtures.operatorHeader)
       )
       docsBody <- docsResponse.bodyText.compile.string
     } yield {
@@ -60,9 +67,14 @@ class CatalogDocsSuite extends CatsEffectSuite {
         NoOpLogger[IO],
         cache
       )
-      routes = Docs.routes[IO]("Catalog Service", "1.0", List(endpoint))
+      routes = Docs.routes[IO](
+        "Catalog Service",
+        "1.0",
+        List(endpoint)
+      )
       docsResponse <- routes.orNotFound.run(
         Request[IO](Method.GET, uri"/docs/docs.yaml")
+          .putHeaders(CatalogFixtures.operatorHeader)
       )
       docsBody <- docsResponse.bodyText.compile.string
     } yield {
@@ -98,9 +110,14 @@ class CatalogDocsSuite extends CatsEffectSuite {
       assertEquals(
         errorStatuses(
           CatalogRoutes
-            .serverEndpoint[IO](store, logger, CatalogFixtures.noOpListCache)
+            .serverEndpoint[IO](
+              store,
+              logger,
+              CatalogFixtures.noOpListCache,
+              CatalogFixtures.operatorAuth
+            )
         ),
-        List(400, 409)
+        List(400, 401, 409)
       )
       assertEquals(
         errorStatuses(
@@ -119,30 +136,33 @@ class CatalogDocsSuite extends CatsEffectSuite {
           CatalogRoutes.updateCatalogServerEndpoint[IO](
             store,
             logger,
-            CatalogFixtures.noOpListCache
+            CatalogFixtures.noOpListCache,
+            CatalogFixtures.operatorAuth
           )
         ),
-        List(400, 404)
+        List(400, 401, 404)
       )
       assertEquals(
         errorStatuses(
           CatalogRoutes.replaceCatalogServerEndpoint[IO](
             store,
             logger,
-            CatalogFixtures.noOpListCache
+            CatalogFixtures.noOpListCache,
+            CatalogFixtures.operatorAuth
           )
         ),
-        List(400, 404)
+        List(400, 401, 404)
       )
       assertEquals(
         errorStatuses(
           CatalogRoutes.deleteCatalogServerEndpoint[IO](
             store,
             logger,
-            CatalogFixtures.noOpListCache
+            CatalogFixtures.noOpListCache,
+            CatalogFixtures.operatorAuth
           )
         ),
-        List(404)
+        List(401, 404)
       )
       assertEquals(
         errorStatuses(HealthRoutes.readyServerEndpoint[IO](store)),
@@ -159,22 +179,30 @@ class CatalogDocsSuite extends CatsEffectSuite {
       val logger = NoOpLogger[IO]
       val endpoints = List(
         CatalogRoutes
-          .serverEndpoint[IO](store, logger, CatalogFixtures.noOpListCache),
+          .serverEndpoint[IO](
+            store,
+            logger,
+            CatalogFixtures.noOpListCache,
+            CatalogFixtures.operatorAuth
+          ),
         CatalogRoutes.getCatalogServerEndpoint[IO](store, logger),
         CatalogRoutes.updateCatalogServerEndpoint[IO](
           store,
           logger,
-          CatalogFixtures.noOpListCache
+          CatalogFixtures.noOpListCache,
+          CatalogFixtures.operatorAuth
         ),
         CatalogRoutes.replaceCatalogServerEndpoint[IO](
           store,
           logger,
-          CatalogFixtures.noOpListCache
+          CatalogFixtures.noOpListCache,
+          CatalogFixtures.operatorAuth
         ),
         CatalogRoutes.deleteCatalogServerEndpoint[IO](
           store,
           logger,
-          CatalogFixtures.noOpListCache
+          CatalogFixtures.noOpListCache,
+          CatalogFixtures.operatorAuth
         ),
         CatalogRoutes.listCatalogsServerEndpoint[IO](store, logger, cache),
         HealthRoutes.healthServerEndpoint[IO],
@@ -197,17 +225,26 @@ class CatalogDocsSuite extends CatsEffectSuite {
         "1.0",
         List(
           CatalogRoutes
-            .serverEndpoint[IO](store, logger, CatalogFixtures.noOpListCache),
+            .serverEndpoint[IO](
+              store,
+              logger,
+              CatalogFixtures.noOpListCache,
+              CatalogFixtures.operatorAuth
+            ),
           CatalogRoutes.updateCatalogServerEndpoint[IO](
             store,
             logger,
-            CatalogFixtures.noOpListCache
+            CatalogFixtures.noOpListCache,
+            CatalogFixtures.operatorAuth
           ),
           CatalogRoutes.listCatalogsServerEndpoint[IO](store, logger, cache)
         )
       )
       docsBody <- routes.orNotFound
-        .run(Request[IO](Method.GET, uri"/docs/docs.yaml"))
+        .run(
+          Request[IO](Method.GET, uri"/docs/docs.yaml")
+            .putHeaders(CatalogFixtures.operatorHeader)
+        )
         .flatMap(_.bodyText.compile.string)
     } yield {
       assert(clue(docsBody).contains("CatalogSummaryResponse"))

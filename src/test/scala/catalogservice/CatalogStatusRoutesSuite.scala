@@ -23,12 +23,15 @@ class CatalogStatusRoutesSuite extends CatsEffectSuite {
     for {
       store <- CatalogStore.inMemory[IO]
       cache <- CatalogListCache.inMemory[IO]
-    } yield CatalogRoutes.routes[IO](store, NoOpLogger[IO], cache).orNotFound
+    } yield CatalogRoutes
+      .routes[IO](store, NoOpLogger[IO], cache, CatalogFixtures.operatorAuth)
+      .orNotFound
 
   private def create(app: HttpApp[IO], sku: String): IO[CatalogResponse] =
     app
       .run(
         Request[IO](Method.POST, uri"/catalogs")
+          .putHeaders(CatalogFixtures.operatorHeader)
           .withEntity(CreateCatalogRequest(sku, "", 100, sku))
       )
       .flatMap(_.as[CatalogResponse])
@@ -42,6 +45,7 @@ class CatalogStatusRoutesSuite extends CatsEffectSuite {
   ): IO[Response[IO]] =
     app.run(
       Request[IO](method, Uri.unsafeFromString(s"/catalogs/${c.id}"))
+        .putHeaders(CatalogFixtures.operatorHeader)
         .withEntity(
           UpdateCatalogRequest(name, "", 100, status = status)
         )
@@ -52,7 +56,10 @@ class CatalogStatusRoutesSuite extends CatsEffectSuite {
       query: String
   ): IO[(Status, List[String], Option[String])] =
     app
-      .run(Request[IO](Method.GET, Uri.unsafeFromString(s"/catalogs$query")))
+      .run(
+        Request[IO](Method.GET, Uri.unsafeFromString(s"/catalogs$query"))
+          .putHeaders(CatalogFixtures.operatorHeader)
+      )
       .flatMap { r =>
         val total = r.headers.get(ci"X-Total-Count").map(_.head.value)
         if (r.status == Status.Ok)
@@ -77,6 +84,7 @@ class CatalogStatusRoutesSuite extends CatsEffectSuite {
         body <- r.as[CatalogResponse]
         got <- a.run(
           Request[IO](Method.GET, Uri.unsafeFromString(s"/catalogs/${c.id}"))
+            .putHeaders(CatalogFixtures.operatorHeader)
         )
         gotBody <- got.as[CatalogResponse]
       } yield {
@@ -105,6 +113,7 @@ class CatalogStatusRoutesSuite extends CatsEffectSuite {
         error <- r.as[ErrorResponse]
         got <- a.run(
           Request[IO](Method.GET, Uri.unsafeFromString(s"/catalogs/${c.id}"))
+            .putHeaders(CatalogFixtures.operatorHeader)
         )
         gotBody <- got.as[CatalogResponse]
       } yield {
@@ -142,7 +151,10 @@ class CatalogStatusRoutesSuite extends CatsEffectSuite {
   test("GET /catalogs with an unknown status returns 400") {
     for {
       a <- app
-      r <- a.run(Request[IO](Method.GET, uri"/catalogs?status=deleted"))
+      r <- a.run(
+        Request[IO](Method.GET, uri"/catalogs?status=deleted")
+          .putHeaders(CatalogFixtures.operatorHeader)
+      )
       error <- r.as[ErrorResponse]
     } yield {
       assertEquals(r.status, Status.BadRequest)
@@ -175,7 +187,10 @@ class CatalogStatusRoutesSuite extends CatsEffectSuite {
     for {
       a <- app
       _ <- create(a, "sku-a")
-      r <- a.run(Request[IO](Method.GET, uri"/catalogs"))
+      r <- a.run(
+        Request[IO](Method.GET, uri"/catalogs")
+          .putHeaders(CatalogFixtures.operatorHeader)
+      )
       items <- r.as[List[CatalogSummaryResponse]]
     } yield assertEquals(items.map(_.status), List("active"))
   }
@@ -189,13 +204,26 @@ class CatalogStatusRoutesSuite extends CatsEffectSuite {
         "Catalog Service",
         "1.0",
         List(
-          CatalogRoutes.updateCatalogServerEndpoint[IO](store, logger, cache),
-          CatalogRoutes.deleteCatalogServerEndpoint[IO](store, logger, cache),
+          CatalogRoutes.updateCatalogServerEndpoint[IO](
+            store,
+            logger,
+            cache,
+            CatalogFixtures.operatorAuth
+          ),
+          CatalogRoutes.deleteCatalogServerEndpoint[IO](
+            store,
+            logger,
+            cache,
+            CatalogFixtures.operatorAuth
+          ),
           CatalogRoutes.listCatalogsServerEndpoint[IO](store, logger, cache)
         )
       )
       docs <- routes.orNotFound
-        .run(Request[IO](Method.GET, uri"/docs/docs.yaml"))
+        .run(
+          Request[IO](Method.GET, uri"/docs/docs.yaml")
+            .putHeaders(CatalogFixtures.operatorHeader)
+        )
         .flatMap(_.bodyText.compile.string)
         // YAML folds long descriptions across lines.
         .map(_.replaceAll("\\s+", " "))

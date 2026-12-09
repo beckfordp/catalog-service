@@ -341,24 +341,59 @@ object CatalogRoutes {
         )
     )
 
-  /** POST: a body breaking `CatalogRules` (400) or a duplicate SKU (409). */
-  private type CreateError = InvalidCatalog | SkuAlreadyExists
+  /** Writes need the ADR 0024 dev operator token (gluon ADM-16). */
+  private val authorizationHeader: EndpointInput[Option[String]] =
+    header[Option[String]]("Authorization")
+      .description(
+        "`Bearer <operator token>` — the dev-only operator token (ADR 0024), not production auth."
+      )
+      .example(Some("Bearer dev-operator-token"))
+
+  private val unauthorizedBody = ErrorResponse("Invalid operator token")
+
+  private val unauthorizedVariant
+      : EndpointOutput.OneOfVariant[OperatorUnauthorized.type] =
+    oneOfVariant(
+      statusCode(StatusCode.Unauthorized)
+        .and(
+          errorBody(
+            "The operator token is absent, malformed or does not match.",
+            unauthorizedBody
+          )
+        )
+        .map[OperatorUnauthorized.type](_ => OperatorUnauthorized)(_ =>
+          unauthorizedBody
+        )
+    )
+
+  /** POST: no operator token (401), a body breaking `CatalogRules` (400) or a
+    * duplicate SKU (409).
+    */
+  private type CreateError =
+    OperatorUnauthorized.type | InvalidCatalog | SkuAlreadyExists
 
   private val createCatalogEndpoint: PublicEndpoint[
-    CreateCatalogRequest,
+    (Option[String], CreateCatalogRequest),
     CreateError,
     CatalogResponse,
     Any
   ] =
     endpoint.post
       .in("catalogs")
+      .in(authorizationHeader)
       .in(jsonBody[CreateCatalogRequest].example(exampleCreateRequest))
       .out(statusCode(StatusCode.Created))
       .out(jsonBody[CatalogResponse].example(exampleCatalog))
-      .errorOut(oneOf[CreateError](invalidCatalogVariant, skuExistsVariant))
+      .errorOut(
+        oneOf[CreateError](
+          unauthorizedVariant,
+          invalidCatalogVariant,
+          skuExistsVariant
+        )
+      )
       .summary("Create a catalog entry")
       .description(
-        "Adds a product, optionally with overlay copy (`longDescription`) and an image (`imageUrl` + `imageAlt`). Rule breaks → 400; a `sku` already in use → 409 (unique index), so repeating the same body is rejected rather than duplicated. Invalidates cached list pages."
+        "Adds a product, optionally with overlay copy (`longDescription`) and an image (`imageUrl` + `imageAlt`). Rule breaks → 400; a `sku` already in use → 409 (unique index), so repeating the same body is rejected rather than duplicated. Invalidates cached list pages. Needs the operator token; checked before anything else (401, then 400/404/409)."
       )
       .tag(tag)
 
@@ -373,11 +408,21 @@ object CatalogRoutes {
   private val notFoundOutput: EndpointOutput[CatalogNotFound.type] =
     oneOf[CatalogNotFound.type](notFoundVariant)
 
-  /** PATCH/PUT: a body breaking `CatalogRules` (400) or an unknown id (404). */
-  private type UpdateError = InvalidCatalog | CatalogNotFound.type
+  /** PATCH/PUT: no operator token (401), a body breaking `CatalogRules` (400)
+    * or an unknown id (404).
+    */
+  private type UpdateError =
+    OperatorUnauthorized.type | InvalidCatalog | CatalogNotFound.type
 
   private val updateErrorOutput: EndpointOutput[UpdateError] =
-    oneOf[UpdateError](invalidCatalogVariant, notFoundVariant)
+    oneOf[UpdateError](
+      unauthorizedVariant,
+      invalidCatalogVariant,
+      notFoundVariant
+    )
+
+  /** DELETE: no operator token (401) or an unknown id (404). */
+  private type DeleteError = OperatorUnauthorized.type | CatalogNotFound.type
 
   private val getCatalogEndpoint: PublicEndpoint[
     CatalogId,
@@ -396,46 +441,55 @@ object CatalogRoutes {
       .tag(tag)
 
   private val updateCatalogEndpoint: PublicEndpoint[
-    (CatalogId, UpdateCatalogRequest),
+    (CatalogId, Option[String], UpdateCatalogRequest),
     UpdateError,
     CatalogResponse,
     Any
   ] =
     endpoint.patch
       .in("catalogs" / idPath)
+      .in(authorizationHeader)
       .in(jsonBody[UpdateCatalogRequest].example(exampleUpdateRequest))
       .out(jsonBody[CatalogResponse].example(exampleCatalog))
       .errorOut(updateErrorOutput)
       .summary("Update a catalog entry")
       .description(
-        "Full replace of the mutable fields: name/description/priceCents required, `sku` immutable, omitted optional fields are cleared (`longDescription`, `imageUrl`, `imageAlt`). `status` is the exception: omitted leaves it unchanged. Retire with `status: retired`, restore with `status: active`. Safe to repeat (only `updatedAt` advances). Body validated before lookup: 400, then 404."
+        "Full replace of the mutable fields: name/description/priceCents required, `sku` immutable, omitted optional fields are cleared (`longDescription`, `imageUrl`, `imageAlt`). `status` is the exception: omitted leaves it unchanged. Retire with `status: retired`, restore with `status: active`. Safe to repeat (only `updatedAt` advances). Body validated before lookup: 400, then 404. Needs the operator token; checked before anything else (401, then 400/404/409)."
       )
       .tag(tag)
 
   private val replaceCatalogEndpoint: PublicEndpoint[
-    (CatalogId, UpdateCatalogRequest),
+    (CatalogId, Option[String], UpdateCatalogRequest),
     UpdateError,
     CatalogResponse,
     Any
   ] =
     endpoint.put
       .in("catalogs" / idPath)
+      .in(authorizationHeader)
       .in(jsonBody[UpdateCatalogRequest].example(exampleUpdateRequest))
       .out(jsonBody[CatalogResponse].example(exampleCatalog))
       .errorOut(updateErrorOutput)
       .summary("Update a catalog entry (replace)")
-      .description("Same as PATCH.")
+      .description(
+        "Same as PATCH. Needs the operator token; checked before anything else (401, then 400/404/409)."
+      )
       .tag(tag)
 
-  private val deleteCatalogEndpoint
-      : PublicEndpoint[CatalogId, CatalogNotFound.type, Unit, Any] =
+  private val deleteCatalogEndpoint: PublicEndpoint[
+    (CatalogId, Option[String]),
+    DeleteError,
+    Unit,
+    Any
+  ] =
     endpoint.delete
       .in("catalogs" / idPath)
+      .in(authorizationHeader)
       .out(statusCode(StatusCode.NoContent))
-      .errorOut(notFoundOutput)
+      .errorOut(oneOf[DeleteError](unauthorizedVariant, notFoundVariant))
       .summary("Delete a catalog entry")
       .description(
-        "Hard delete, for dev cleanup; operators retire instead (PATCH `status: retired`), so past orders keep resolving the SKU. Repeating returns 404."
+        "Hard delete, for dev cleanup; operators retire instead (PATCH `status: retired`), so past orders keep resolving the SKU. Repeating returns 404. Needs the operator token; checked before anything else (401, then 400/404/409)."
       )
       .tag(tag)
 
@@ -516,53 +570,74 @@ object CatalogRoutes {
       )
     )
 
+  /** Runs `write` only for a valid operator token; otherwise a WARN (never the
+    * token) and 401.
+    */
+  private def guarded[F[_]: Monad, E >: OperatorUnauthorized.type, A](
+      operatorAuth: OperatorAuth,
+      authorization: Option[String],
+      logger: StructuredLogger[F],
+      context: Map[String, String]
+  )(write: => F[Either[E, A]]): F[Either[E, A]] =
+    operatorAuth.requireOperator(authorization) match {
+      case Left(unauthorized) =>
+        logger
+          .warn(context)("Operator token rejected")
+          .as(Left(unauthorized))
+      case Right(_) => write
+    }
+
   def serverEndpoint[F[_]: MonadThrow](
       store: CatalogStore[F],
       logger: StructuredLogger[F],
-      cache: CatalogListCache[F]
+      cache: CatalogListCache[F],
+      operatorAuth: OperatorAuth
   ): ServerEndpoint[Any, F] =
-    createCatalogEndpoint.serverLogic[F] { req =>
-      logger.info(
-        Map(
-          "method" -> "POST",
-          "path" -> "/catalogs"
-        )
-      )("Received request") *>
-        (CatalogRules.newCatalog(
-          req.name,
-          req.description,
-          req.priceCents,
-          req.sku,
-          req.longDescription,
-          req.imageUrl,
-          req.imageAlt
-        ) match {
-          case Left(invalid) =>
-            logger
-              .warn(Map("reason" -> invalid.reason))("Invalid catalog")
-              .as(Left(invalid))
-          case Right(valid) =>
-            store
-              .create(valid.details, valid.sku)
-              .onError { case error =>
-                logger.error(Map.empty, error)(
-                  "Persisting the catalog failed"
-                )
-              }
-              .flatMap {
-                case Left(duplicate) =>
-                  logger
-                    .warn(Map("sku" -> duplicate.sku))("SKU already exists")
-                    .as(Left(duplicate))
-                case Right(entity) =>
-                  invalidateList(cache, logger) *>
+    createCatalogEndpoint.serverLogic[F] { case (authorization, req) =>
+      val context = Map("method" -> "POST", "path" -> "/catalogs")
+      logger.info(context)("Received request") *>
+        guarded[F, CreateError, CatalogResponse](
+          operatorAuth,
+          authorization,
+          logger,
+          context
+        )(
+          CatalogRules.newCatalog(
+            req.name,
+            req.description,
+            req.priceCents,
+            req.sku,
+            req.longDescription,
+            req.imageUrl,
+            req.imageAlt
+          ) match {
+            case Left(invalid) =>
+              logger
+                .warn(Map("reason" -> invalid.reason))("Invalid catalog")
+                .as(Left(invalid))
+            case Right(valid) =>
+              store
+                .create(valid.details, valid.sku)
+                .onError { case error =>
+                  logger.error(Map.empty, error)(
+                    "Persisting the catalog failed"
+                  )
+                }
+                .flatMap {
+                  case Left(duplicate) =>
                     logger
-                      .info(Map("catalog_id" -> CatalogId.render(entity.id)))(
-                        "Request completed"
-                      )
-                      .as(Right(CatalogResponse(entity)))
-              }
-        })
+                      .warn(Map("sku" -> duplicate.sku))("SKU already exists")
+                      .as(Left(duplicate))
+                  case Right(entity) =>
+                    invalidateList(cache, logger) *>
+                      logger
+                        .info(Map("catalog_id" -> CatalogId.render(entity.id)))(
+                          "Request completed"
+                        )
+                        .as(Right(CatalogResponse(entity)))
+                }
+          }
+        )
     }
 
   def getCatalogServerEndpoint[F[_]: Monad](
@@ -600,21 +675,27 @@ object CatalogRoutes {
       store: CatalogStore[F],
       logger: StructuredLogger[F],
       cache: CatalogListCache[F],
+      operatorAuth: OperatorAuth,
       httpMethod: String
   )(
       id: CatalogId,
+      authorization: Option[String],
       req: UpdateCatalogRequest
   ): F[Either[UpdateError, CatalogResponse]] = {
     val renderedId = CatalogId.render(id)
+    val context = Map(
+      "method" -> httpMethod,
+      "path" -> s"/catalogs/$renderedId",
+      "catalog_id" -> renderedId
+    )
     for {
-      _ <- logger.info(
-        Map(
-          "method" -> httpMethod,
-          "path" -> s"/catalogs/$renderedId",
-          "catalog_id" -> renderedId
-        )
-      )("Received request")
-      result <- (for {
+      _ <- logger.info(context)("Received request")
+      result <- guarded[F, UpdateError, CatalogResponse](
+        operatorAuth,
+        authorization,
+        logger,
+        context
+      )((for {
         details <- CatalogRules.details(
           req.name,
           req.description,
@@ -645,44 +726,59 @@ object CatalogRoutes {
                   .warn(Map("catalog_id" -> renderedId))("Catalog not found")
                   .as(Left(CatalogNotFound))
             }
-      }
+      })
     } yield result
   }
 
   def updateCatalogServerEndpoint[F[_]: MonadThrow](
       store: CatalogStore[F],
       logger: StructuredLogger[F],
-      cache: CatalogListCache[F]
+      cache: CatalogListCache[F],
+      operatorAuth: OperatorAuth
   ): ServerEndpoint[Any, F] =
-    updateCatalogEndpoint.serverLogic[F] { case (id, req) =>
-      updateLogic(store, logger, cache, "PATCH")(id, req)
+    updateCatalogEndpoint.serverLogic[F] { case (id, authorization, req) =>
+      updateLogic(store, logger, cache, operatorAuth, "PATCH")(
+        id,
+        authorization,
+        req
+      )
     }
 
   def replaceCatalogServerEndpoint[F[_]: MonadThrow](
       store: CatalogStore[F],
       logger: StructuredLogger[F],
-      cache: CatalogListCache[F]
+      cache: CatalogListCache[F],
+      operatorAuth: OperatorAuth
   ): ServerEndpoint[Any, F] =
-    replaceCatalogEndpoint.serverLogic[F] { case (id, req) =>
-      updateLogic(store, logger, cache, "PUT")(id, req)
+    replaceCatalogEndpoint.serverLogic[F] { case (id, authorization, req) =>
+      updateLogic(store, logger, cache, operatorAuth, "PUT")(
+        id,
+        authorization,
+        req
+      )
     }
 
   def deleteCatalogServerEndpoint[F[_]: MonadThrow](
       store: CatalogStore[F],
       logger: StructuredLogger[F],
-      cache: CatalogListCache[F]
+      cache: CatalogListCache[F],
+      operatorAuth: OperatorAuth
   ): ServerEndpoint[Any, F] =
-    deleteCatalogEndpoint.serverLogic[F] { id =>
+    deleteCatalogEndpoint.serverLogic[F] { case (id, authorization) =>
       val renderedId = CatalogId.render(id)
+      val context = Map(
+        "method" -> "DELETE",
+        "path" -> s"/catalogs/$renderedId",
+        "catalog_id" -> renderedId
+      )
       for {
-        _ <- logger.info(
-          Map(
-            "method" -> "DELETE",
-            "path" -> s"/catalogs/$renderedId",
-            "catalog_id" -> renderedId
-          )
-        )("Received request")
-        result <- store.delete(id).flatMap {
+        _ <- logger.info(context)("Received request")
+        result <- guarded[F, DeleteError, Unit](
+          operatorAuth,
+          authorization,
+          logger,
+          context
+        )(store.delete(id).flatMap {
           case true =>
             invalidateList(cache, logger) *>
               logger
@@ -692,7 +788,7 @@ object CatalogRoutes {
             logger
               .warn(Map("catalog_id" -> renderedId))("Catalog not found")
               .as(Left(CatalogNotFound))
-        }
+        })
       } yield result
     }
 
@@ -811,15 +907,16 @@ object CatalogRoutes {
   def routes[F[_]: Async](
       store: CatalogStore[F],
       logger: StructuredLogger[F],
-      cache: CatalogListCache[F]
+      cache: CatalogListCache[F],
+      operatorAuth: OperatorAuth
   ): HttpRoutes[F] =
     Http4sServerInterpreter[F]().toRoutes(
       List(
-        serverEndpoint(store, logger, cache),
+        serverEndpoint(store, logger, cache, operatorAuth),
         getCatalogServerEndpoint(store, logger),
-        updateCatalogServerEndpoint(store, logger, cache),
-        replaceCatalogServerEndpoint(store, logger, cache),
-        deleteCatalogServerEndpoint(store, logger, cache),
+        updateCatalogServerEndpoint(store, logger, cache, operatorAuth),
+        replaceCatalogServerEndpoint(store, logger, cache, operatorAuth),
+        deleteCatalogServerEndpoint(store, logger, cache, operatorAuth),
         listCatalogsServerEndpoint(store, logger, cache)
       )
     )

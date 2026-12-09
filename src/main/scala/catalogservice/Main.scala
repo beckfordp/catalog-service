@@ -55,31 +55,41 @@ object Main extends IOApp.Simple {
                       .resource[IO](config.redis, logger)
                       .evalMap(CatalogListCache.metered[IO](_, meter))
                       .use { cache =>
+                        val operatorAuth =
+                          OperatorAuth.fromConfig(config.operatorAuth)
                         val docsRoutes = Docs.routes[IO](
                           "Catalog Service",
                           "1.0",
                           List(
                             CatalogRoutes
-                              .serverEndpoint[IO](store, logger, cache),
+                              .serverEndpoint[IO](
+                                store,
+                                logger,
+                                cache,
+                                operatorAuth
+                              ),
                             CatalogRoutes
                               .getCatalogServerEndpoint[IO](store, logger),
                             CatalogRoutes
                               .updateCatalogServerEndpoint[IO](
                                 store,
                                 logger,
-                                cache
+                                cache,
+                                operatorAuth
                               ),
                             CatalogRoutes
                               .replaceCatalogServerEndpoint[IO](
                                 store,
                                 logger,
-                                cache
+                                cache,
+                                operatorAuth
                               ),
                             CatalogRoutes
                               .deleteCatalogServerEndpoint[IO](
                                 store,
                                 logger,
-                                cache
+                                cache,
+                                operatorAuth
                               ),
                             CatalogRoutes
                               .listCatalogsServerEndpoint[IO](
