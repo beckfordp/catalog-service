@@ -1,0 +1,1 @@
+Phase 2 verification (unique SKU). Automated: sbt scalafmtAll test -> 138/138. Live: scripts/verify-catalog-copy-media.sh -> Phase 1 checks + duplicate POST 409 'sku already exists: verify-sub-1', X-Total-Count stays 1, docs list 409. All passed (prompting off).
