@@ -2,6 +2,8 @@
 
 package catalogservice.domain
 
+import cats.syntax.either._
+
 /** The mutable fields of a catalog entry, parsed by `CatalogRules.details`. */
 final case class CatalogDetails(
     name: String,
@@ -86,8 +88,8 @@ object CatalogRules {
     else Left(InvalidCatalog(imageUrlNotHttpsMessage))
 
   private def isAbsoluteHttps(url: String): Boolean =
-    scala.util
-      .Try(new java.net.URI(url))
+    Either
+      .catchOnly[java.net.URISyntaxException](new java.net.URI(url))
       .toOption
       .exists(u =>
         u.isAbsolute && "https".equalsIgnoreCase(u.getScheme) &&
