@@ -16,6 +16,6 @@
 - [x] Task: Conductor - User Manual Verification 'Phase 3: List cache invalidation' (Protocol in workflow.md) — scripts/verify-catalog-copy-media.sh
 
 ## Phase 4: Docs and contract deltas
-- [ ] Task: `product.md` (domain model, unique SKU, write-invalidated cache); README examples (fix stale drift)
+- [~] Task: `product.md` (domain model, unique SKU, write-invalidated cache); README examples (fix stale drift)
 - [ ] Task: `contract-deltas.md` in track for Rust pass — new fields + validation, summary list shape, 409, cache-invalidation semantics
 - [ ] Task: Conductor - User Manual Verification 'Phase 4: Docs and contract deltas' (Protocol in workflow.md)

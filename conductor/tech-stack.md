@@ -30,8 +30,9 @@
 ## Caching
 - redis4cats-effects + redis4cats-log4cats 2.0.6 — cats-effect-native Redis
   client (US-1.2), caches `GET /catalogs` pages (`CatalogListCache`),
-  cache-aside with TTL-only freshness. Keyed by the exact `(limit, offset)`
-  pagination params, 60s default TTL. No Kafka — system-design.md marks this
+  cache-aside, keyed by a generation plus the exact `(limit, offset)`
+  pagination params, 60s default TTL; every write bumps the generation
+  (ADM-14, 2026-12-09 — was TTL-only). No Kafka — system-design.md marks this
   service's Kafka column "—"; it neither publishes nor consumes events.
 
 ## Config

@@ -27,21 +27,30 @@ sbt run                # runs migrations, then starts the service on :8080
 Then, in another terminal:
 
 ```
-# Create a catalog
+# Create a catalog entry (longDescription/imageUrl/imageAlt are optional;
+# imageUrl must be absolute https and needs imageAlt). A reused sku -> 409.
 curl -X POST http://localhost:8080/catalogs \
-  -H "Content-Type: application/json" -d '{"item":"widget","quantity":3}'
+  -H "Content-Type: application/json" -d '{
+    "name":"Rolex Submariner",
+    "description":"Iconic diver'"'"'s watch, 41mm stainless steel case",
+    "priceCents":950000,
+    "sku":"watch-rolex-submariner",
+    "longDescription":"Launched in 1953, the Submariner set the standard for dive watches.",
+    "imageUrl":"https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800",
+    "imageAlt":"Rolex Submariner on a dark background"
+  }'
 
 # Read it back (substitute the id from the response above)
 curl http://localhost:8080/catalogs/<id>
 
-# Partially update it (quantity/status)
-curl -X PATCH http://localhost:8080/catalogs/<id> \
-  -H "Content-Type: application/json" -d '{"quantity":5,"status":"shipped"}'
+# List card summaries (no longDescription); X-Total-Count has the total
+curl -i "http://localhost:8080/catalogs?limit=20&offset=0"
 
-# Or fully replace it (same required fields as PATCH — this resource has no
-# other client-writable ones — but PUT is idempotent full-replace semantics)
-curl -X PUT http://localhost:8080/catalogs/<id> \
-  -H "Content-Type: application/json" -d '{"quantity":5,"status":"shipped"}'
+# Update it: PATCH and PUT are both full replace of the mutable fields
+# (sku is immutable); omitted optional fields are cleared
+curl -X PATCH http://localhost:8080/catalogs/<id> \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Rolex Submariner","description":"Diver","priceCents":990000}'
 
 # Delete it
 curl -X DELETE http://localhost:8080/catalogs/<id>
