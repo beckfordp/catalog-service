@@ -1,0 +1,1 @@
+Phase 3 verification (list cache invalidation). Automated: sbt scalafmtAll test -> 143/143. Live: scripts/verify-catalog-copy-media.sh with real Redis -> warm cache, create/update/delete each visible in next GET /catalogs, catalog-list:gen advanced to 5; Phase 1/2 checks still pass. Prompting off.
