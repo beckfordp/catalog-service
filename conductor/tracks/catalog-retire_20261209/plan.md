@@ -19,4 +19,4 @@
   - [x] Green: endpoints, DTOs, `CatalogRules` status message, DELETE description
 - [x] Task: Live verifier `scripts/verify-catalog-retire.sh` (sbt + fresh Postgres/Redis, warm cache) 709b71f; seed lookup fix (`status=all`) 0640271
 - [x] Task: gluon contract tests: no new failures (5 red pre-existing since ADM-12/14, same before/after); `contract-deltas.md`; product.md 3a813d9
-- [ ] Task: Conductor - User Manual Verification 'REST and cache' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'REST and cache' (Protocol in workflow.md)
