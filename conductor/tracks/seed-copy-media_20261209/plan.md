@@ -12,14 +12,14 @@
 - [x] Task: Conductor - User Manual Verification 'Seed data file' (Protocol in workflow.md)
 
 ## Phase 2: Seed script create + backfill
-- [~] Task: Rewrite `seed-watches.sh` to read watches.json
-  - [ ] POST new SKUs with all fields; mktemp for response files
-  - [ ] Existing SKUs: GET /catalogs/{id}; PUT filling only absent longDescription / image pair; else skip
-  - [ ] Counts created/backfilled/skipped/failed; inventory backfill unchanged; exit 1 on failure
-  - [ ] Header comment refreshed; `bash -n` + shellcheck clean
-- [ ] Task: Live verification on gluon-local
-  - [ ] Pre-ADM-12 rows → run → 100 backfilled; rerun → 0 created / 0 backfilled
-  - [ ] Operator-edited row (custom longDescription) untouched by rerun
-  - [ ] Reset catalog DB → run → 100 created with copy+media; spot-check `GET /catalogs/{id}`
-- [ ] Task: Update conductor docs (product.md seed note)
+- [x] Task: Rewrite `seed-watches.sh` to read watches.json cbd608f
+  - [x] POST new SKUs with all fields; mktemp for response files
+  - [x] Existing SKUs: GET /catalogs/{id}; PUT filling only absent longDescription / image pair; else skip
+  - [x] Counts created/backfilled/skipped/failed; inventory backfill unchanged; exit 1 on failure
+  - [x] Header comment refreshed; `bash -n` + shellcheck clean
+- [x] Task: Live verification (`scripts/verify-seed-watches-live.sh`: sbt run + fresh Postgres/Redis; gluon-local runs catalog-service-rs, no ADM-12 fields yet) e1874d5
+  - [x] Pre-ADM-12 rows → run → 100 backfilled; rerun → 0 created / 0 backfilled
+  - [x] Operator-edited row (custom longDescription) untouched by rerun
+  - [x] Reset catalog DB → run → 100 created with copy+media; spot-check `GET /catalogs/{id}`
+- [~] Task: Update conductor docs (product.md seed note)
 - [ ] Task: Conductor - User Manual Verification 'Seed script create + backfill' (Protocol in workflow.md)
