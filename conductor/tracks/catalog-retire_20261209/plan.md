@@ -7,7 +7,7 @@
 - [x] Task: Store status filter and update 8a28518
   - [x] Red: CatalogStoreSuite + CatalogStorePostgresSuite: list by Active/Retired/All with totals and ordering; update with Some(status) sets it, None keeps it; create is active
   - [x] Green: `CatalogStore.list(filter, limit, offset)`, `update(..., status: Option[CatalogStatus])`, in-memory + Postgres
-- [ ] Task: Conductor - User Manual Verification 'Status in domain and store' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Status in domain and store' (Protocol in workflow.md)
 
 ## Phase 2: REST and cache
 - [ ] Task: REST descriptions/examples → user approval (TD-20 rule)
