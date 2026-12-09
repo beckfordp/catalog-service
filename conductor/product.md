@@ -34,19 +34,31 @@ field-spec applied from `gluon/specs/catalog.yaml`, then hand-extended per
   chars, no `imageAlt` without `imageUrl`, else `400` (`InvalidCatalog`) on
   `POST`/`PATCH`/`PUT`. `PATCH` and `PUT` are both full replace: omitted
   optional fields are cleared.
+- **Status** (gluon ADM-15, 2026-12-09) — `status` `active|retired`
+  (`domain.CatalogStatus`, column with check `catalog_status_check`,
+  default `active`). Products are retired, not deleted, so orders and carts
+  keep resolving their SKUs: `POST` always creates `active`; `PATCH`/`PUT`
+  take an optional `status`, where omitted means **unchanged** (the one
+  exception to full replace, so a copy edit never un-retires); unknown value
+  → `400`. `GET /catalogs/{id}` returns retired entries too. `DELETE` stays a
+  hard delete for dev cleanup.
 - **`GET /catalogs`** (US-1.1, done 2026-10-02) — browse/list endpoint.
   Optional `limit` (default 20, max 100) and `offset` (default 0) query
   params (`domain.Page`); results ordered newest-first (`created_at DESC`,
   ties broken by `id DESC` so pages are stable); plain JSON array
   response (no envelope) plus an `X-Total-Count` response header for the
-  true total; invalid `limit`/`offset` → `400` (`InvalidPagination`). Items
+  true total; invalid `limit`/`offset` → `400` (`InvalidPagination`).
+  Optional `status` filter `active` (default — the storefront view),
+  `retired` or `all`; page and `X-Total-Count` follow it; unknown → `400`
+  (`InvalidStatusFilter`) (ADM-15). Items
   are card summaries (`CatalogSummaryResponse`: no `longDescription`, which
   only `GET /catalogs/{id}` returns). No
   filtering/sorting beyond newest-first, no cursor-based pagination — both
   explicitly deferred.
 - **Redis read-through cache** (US-1.2, done 2026-10-03) — `CatalogListCache`
   sits in front of `GET /catalogs`'s store lookup, cache-aside. Keyed by the
-  exact `(limit, offset)` pagination pair requested (each distinct page is
+  status filter (ADM-15) and the exact `(limit, offset)` pagination pair
+  requested (each distinct page is
   cached independently); cached value is the page plus its total count, so a
   hit still returns a correct `X-Total-Count` without touching the store.
   Keys also carry a generation (`catalog-list:gen`); every successful
@@ -69,6 +81,8 @@ field-spec applied from `gluon/specs/catalog.yaml`, then hand-extended per
   `imageUrl`/`imageAlt`, 60 illustrative photos round-robin);
   `seed-watches.sh` creates missing SKUs and backfills only absent
   copy/media on existing ones, so operator edits survive reruns
+- gluon ADM-15 — retire instead of hard delete: `status` field, list
+  `status` filter (2026-12-09, track `catalog-retire_20261209`)
 
 ## Sequencing (gluon/PLAN.md)
 - **Phase 6 — Catalog** *(independent of the fulfillment spine — can run
