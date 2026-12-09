@@ -8,6 +8,8 @@ set -euo pipefail
 #   Phase 1 - longDescription/imageUrl/imageAlt round-trip, list summary shape,
 #             full-replace clearing, image validation 400s, docs schema.
 #   Phase 2 - duplicate SKU -> 409, nothing stored; docs list 409.
+#   Phase 3 - with the real Redis cache warm, create/update/delete show up in
+#             the next GET /catalogs immediately (no TTL wait).
 #
 # Requires: sbt, Docker, curl, python3, GITHUB_TOKEN/GITHUB_ACTOR set
 # (purerestlib resolution).
@@ -142,6 +144,26 @@ total="$(curl -s -D - -o /dev/null "$BASE/catalogs?limit=100&offset=1" | tr -d '
 ok "duplicate not stored (X-Total-Count=1)"
 grep -q "'409'" <<<"$(req GET /docs/docs.yaml | sed '$d')" || fail "docs lack 409"
 ok "docs list 409"
+
+echo
+echo "5. Phase 3 - list cache invalidated on every write"
+list_names() { req GET "/catalogs?limit=50&offset=0" | sed '$d' | json 'sorted(x["name"] for x in d)'; }
+list_names >/dev/null # warm the cache for this page
+list_names >/dev/null # (second read is a Redis hit)
+r="$(req POST /catalogs '{"name":"Explorer","description":"","priceCents":1,"sku":"verify-exp-1"}')"
+[ "$(status_of "$r")" = "201" ] || fail "POST explorer: $(status_of "$r")"
+EXP="$(body_of "$r" | json 'd["id"]')"
+[ "$(list_names)" = "['Explorer', 'Submariner']" ] || fail "after create: $(list_names)"
+ok "create visible in cached list immediately"
+req PATCH "/catalogs/$EXP" '{"name":"Explorer II","description":"","priceCents":1}' >/dev/null
+[ "$(list_names)" = "['Explorer II', 'Submariner']" ] || fail "after patch: $(list_names)"
+ok "update visible in cached list immediately"
+req DELETE "/catalogs/$EXP" >/dev/null
+[ "$(list_names)" = "['Submariner']" ] || fail "after delete: $(list_names)"
+ok "delete visible in cached list immediately"
+gen="$("${COMPOSE[@]}" exec -T redis redis-cli GET catalog-list:gen | tr -d '\r')"
+[ -n "$gen" ] && [ "$gen" -ge 3 ] || fail "generation key: '$gen'"
+ok "Redis generation key advanced (catalog-list:gen=$gen)"
 
 echo
 echo "All checks passed."
