@@ -3,7 +3,7 @@
 This file tracks all major tracks for the project.
 
 
-- [~] **Track: ADM-18 — admin search q (name/SKU) (US-28.8)**
+- [x] **Track: ADM-18 — admin search q (name/SKU) (US-28.8)**
   *Link: [./tracks/catalog-search_20261209/](./tracks/catalog-search_20261209/)*
 
 ---
