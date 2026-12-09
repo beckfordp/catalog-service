@@ -19,3 +19,6 @@
 - [x] Task: `product.md` (domain model, unique SKU, write-invalidated cache); README examples (fix stale drift) c258864
 - [x] Task: `contract-deltas.md` in track for Rust pass — new fields + validation, summary list shape, 409, cache-invalidation semantics f642bb3
 - [x] Task: Conductor - User Manual Verification 'Phase 4: Docs and contract deltas' (Protocol in workflow.md) — scripts/verify-rest-docs.sh
+
+## Phase: Review Fixes
+- [x] Task: Apply review suggestions 1891854 — High: Try.toOption → Either.catchOnly (§5); Lows noted, not changed (409 client decode via message; 2 Redis round trips per list read)
