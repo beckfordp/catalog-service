@@ -17,6 +17,6 @@
 - [x] Task: Routes e71bb69
   - [x] Red: CatalogRoutesSuite / CatalogValidationRoutesSuite: `status` query default/retired/all/invalid 400; PATCH/PUT status set/omitted/invalid 400; responses carry status; GET by id retired 200; DocsSuite: new param/field documented
   - [x] Green: endpoints, DTOs, `CatalogRules` status message, DELETE description
-- [~] Task: Live verifier `scripts/verify-catalog-retire.sh` (sbt + fresh Postgres/Redis, warm cache)
-- [ ] Task: gluon contract tests unchanged and green; `contract-deltas.md`; product.md
+- [x] Task: Live verifier `scripts/verify-catalog-retire.sh` (sbt + fresh Postgres/Redis, warm cache) 709b71f; seed lookup fix (`status=all`) 0640271
+- [~] Task: gluon contract tests unchanged and green; `contract-deltas.md`; product.md
 - [ ] Task: Conductor - User Manual Verification 'REST and cache' (Protocol in workflow.md)
