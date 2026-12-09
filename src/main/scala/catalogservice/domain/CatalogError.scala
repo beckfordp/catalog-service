@@ -13,6 +13,9 @@ case object InvalidPagination extends CatalogError
 /** `GET /catalogs` got a `status` other than `active`, `retired` or `all`. */
 case object InvalidStatusFilter extends CatalogError
 
+/** `GET /catalogs` got a `q` over `CatalogSearch.maxLength` characters. */
+case object InvalidSearch extends CatalogError
+
 /** A create/update body broke a `CatalogRules` rule; `reason` is the
   * client-facing message.
   */
