@@ -56,7 +56,8 @@ class MigrationsSuite extends CatsEffectSuite with TestContainerForAll {
               "updated_at",
               "long_description",
               "image_url",
-              "image_alt"
+              "image_alt",
+              "status"
             )
           )
         } finally conn.close()
@@ -94,6 +95,84 @@ class MigrationsSuite extends CatsEffectSuite with TestContainerForAll {
             error.getMessage
           )
         } finally conn.close()
+      }
+    }
+  }
+
+  private def withMigrated[A](postgres: PostgreSQLContainer)(
+      body: java.sql.Connection => A
+  ): IO[A] = {
+    val config = PostgresConfig(
+      host = postgres.host,
+      port = postgres.mappedPort(5432),
+      database = postgres.databaseName,
+      user = postgres.username,
+      password = postgres.password
+    )
+    Migrations.run[IO](config).map { _ =>
+      val conn = DriverManager.getConnection(
+        postgres.jdbcUrl,
+        postgres.username,
+        postgres.password
+      )
+      try body(conn)
+      finally conn.close()
+    }
+  }
+
+  test("status defaults to active (gluon ADM-15)") {
+    withContainers { postgres =>
+      withMigrated(postgres) { conn =>
+        conn
+          .createStatement()
+          .executeUpdate(
+            """INSERT INTO "catalog" (id, name, description, price_cents, sku)
+              |VALUES (gen_random_uuid(), 'W', '', 1, 'sku-status-default')""".stripMargin
+          )
+        val rs = conn
+          .createStatement()
+          .executeQuery(
+            """SELECT status FROM "catalog" WHERE sku = 'sku-status-default'"""
+          )
+        rs.next()
+        assertEquals(rs.getString("status"), "active")
+      }
+    }
+  }
+
+  test("a status other than active or retired violates the status check") {
+    withContainers { postgres =>
+      withMigrated(postgres) { conn =>
+        val error = intercept[java.sql.SQLException] {
+          conn
+            .createStatement()
+            .executeUpdate(
+              """INSERT INTO "catalog" (id, name, description, price_cents, sku, status)
+                |VALUES (gen_random_uuid(), 'W', '', 1, 'sku-status-bad', 'deleted')""".stripMargin
+            )
+        }
+        assert(
+          error.getMessage.contains("catalog_status_check"),
+          error.getMessage
+        )
+      }
+    }
+  }
+
+  test("the filtered list is backed by a (status, created_at, id) index") {
+    withContainers { postgres =>
+      withMigrated(postgres) { conn =>
+        val rs = conn
+          .createStatement()
+          .executeQuery(
+            "SELECT indexdef FROM pg_indexes WHERE indexname = 'catalog_status_created_at_id_idx'"
+          )
+        assert(rs.next(), "index catalog_status_created_at_id_idx missing")
+        assert(
+          rs.getString("indexdef")
+            .contains("(status, created_at DESC, id DESC)"),
+          rs.getString("indexdef")
+        )
       }
     }
   }

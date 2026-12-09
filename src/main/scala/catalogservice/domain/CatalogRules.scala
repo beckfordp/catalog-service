@@ -3,6 +3,7 @@
 package catalogservice.domain
 
 import cats.syntax.either._
+import cats.syntax.traverse._
 
 /** The mutable fields of a catalog entry, parsed by `CatalogRules.details`. */
 final case class CatalogDetails(
@@ -62,6 +63,18 @@ object CatalogRules {
   /** Client-facing message for an over-long `imageAlt`. */
   def imageAltTooLongMessage(length: Int): String =
     s"imageAlt must be at most $maxImageAltLength characters, got $length"
+
+  /** Client-facing message for an unknown `status` on update. */
+  val invalidStatusMessage: String =
+    s"status must be one of ${CatalogStatus.values.map(_.wire).mkString(", ")}"
+
+  /** Parses the optional update `status`: absent means leave it unchanged. */
+  def status(
+      value: Option[String]
+  ): Either[InvalidCatalog, Option[CatalogStatus]] =
+    value.traverse(v =>
+      CatalogStatus.parse(v).toRight(InvalidCatalog(invalidStatusMessage))
+    )
 
   /** Parses the optional image fields: both absent is no image; a URL must be
     * absolute https with a host and at most 2048 characters, and needs

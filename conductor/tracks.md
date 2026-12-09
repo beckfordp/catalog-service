@@ -3,7 +3,7 @@
 This file tracks all major tracks for the project.
 
 
-- [ ] **Track: ADM-15 — retire instead of hard delete (status active|retired, list status filter)**
+- [~] **Track: ADM-15 — retire instead of hard delete (status active|retired, list status filter)**
   *Link: [./tracks/catalog-retire_20261209/](./tracks/catalog-retire_20261209/)*
 
 ---

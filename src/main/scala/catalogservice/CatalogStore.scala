@@ -8,6 +8,7 @@ import cats.syntax.all._
 import catalogservice.domain.{
   Catalog,
   CatalogDetails,
+  CatalogStatus,
   CatalogId,
   Image,
   SkuAlreadyExists
@@ -61,6 +62,7 @@ object CatalogStore {
               sku,
               details.longDescription,
               details.image,
+              CatalogStatus.Active,
               now,
               now
             )
@@ -132,23 +134,33 @@ object CatalogStore {
       Option[String],
       Option[String],
       Option[String],
+      CatalogStatus,
       OffsetDateTime,
       OffsetDateTime
   )
 
+  /** `status` column; the DB check `catalog_status_check` admits only known
+    * wire values, so a decode failure means schema drift.
+    */
+  private val catalogStatus: skunk.Codec[CatalogStatus] =
+    text.eimap(v =>
+      CatalogStatus.parse(v).toRight(s"unknown catalog status: $v")
+    )(_.wire)
+
   private val row: skunk.Decoder[Row] =
     uuid *: text *: text *: int4 *: text *: text.opt *: text.opt *: text.opt *:
-      timestamptz *: timestamptz
+      catalogStatus *: timestamptz *: timestamptz
 
   private val columns =
     sql"""id, name, description, price_cents, sku, long_description,
-          image_url, image_alt, created_at, updated_at"""
+          image_url, image_alt, status, created_at, updated_at"""
 
   /** The DB check `catalog_image_url_alt_paired` keeps url/alt paired, so a row
     * has an image exactly when both columns are set.
     */
   private def toCatalog(r: Row): Catalog = {
-    val (id, name, description, priceCents, sku, long, url, alt, c, u) = r
+    val (id, name, description, priceCents, sku, long, url, alt, st, c, u) =
+      r
     Catalog(
       CatalogId.fromUuid(id),
       name,
@@ -157,6 +169,7 @@ object CatalogStore {
       sku,
       long,
       (url, alt).mapN(Image(_, _)),
+      st,
       c.toInstant,
       u.toInstant
     )
